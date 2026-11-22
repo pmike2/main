@@ -72,17 +72,17 @@ public:
 	void draw_select();
 	void draw_linear(std::string context_name);
 	void draw_dash(std::string context_name, number dash_size, number gap_size, number thickness);
-	void draw_tree_stone(ViewSystem * view_system);
-	void draw_elevation(ViewSystem * view_system);
-	void draw_lake(ViewSystem * view_system);
-	void draw_river(ViewSystem * view_system);
-	void draw_sea(ViewSystem * view_system);
-	void draw_unit(UnitType * unit_type, ViewSystem * view_system);
+	void draw_tree_stone(ViewSystem * view_system, bool fog_active);
+	void draw_elevation(ViewSystem * view_system, bool fog_active);
+	void draw_lake(ViewSystem * view_system, bool fog_active);
+	void draw_river(ViewSystem * view_system, bool fog_active);
+	void draw_sea(ViewSystem * view_system, bool fog_active);
+	void draw_unit(UnitType * unit_type, ViewSystem * view_system, bool fog_active);
 	void draw_unit_life();
-	void draw_ammo(AmmoType * ammo_type, ViewSystem * view_system);
+	void draw_ammo(AmmoType * ammo_type, ViewSystem * view_system, bool fog_active);
 	void draw_construction();
-	void draw_explosion(ViewSystem * view_system);
-	void draw_barrier(BarrierType * barrier_type, ViewSystem * view_system);
+	void draw_explosion(ViewSystem * view_system, bool fog_active);
+	void draw_barrier(BarrierType * barrier_type, ViewSystem * view_system, bool fog_active);
 	void draw();
 	
 	void anim(time_point t);

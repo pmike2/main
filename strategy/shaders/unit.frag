@@ -6,9 +6,16 @@ uniform sampler2DArray diffuse_texture;
 uniform vec3 light_position;
 uniform vec3 light_color;
 uniform vec3 view_position;
+
 uniform float fog_start;
 uniform float fog_end;
 uniform vec4 fog_color;
+uniform float fog_active;
+
+uniform float ambient_strength;
+uniform float diffuse_strength;
+uniform float specular_strength;
+uniform float shininess;
 
 
 in GS_OUT {
@@ -28,18 +35,14 @@ void main(void) {
 	vec4 sampled = texture(diffuse_texture, fs_in.tex_coord);
 
 	// ambient
-	const float ambient_strength = 0.1;
 	vec3 ambient = ambient_strength * light_color;
 
 	// diffuse
 	vec3 light_direction = normalize(light_position - fs_in.vertex_position);
 	float diff = max(dot(fs_in.vertex_normal, light_direction), 0.0);
-	vec3 diffuse = diff * light_color;
+	vec3 diffuse = diffuse_strength * diff * light_color;
 
 	// specular
-	// TODO : mettre en uniform ?
-	const float specular_strength = 2.5;
-	const float shininess = 32.0;
 	vec3 view_direction = normalize(view_position- fs_in.vertex_position);
 	vec3 reflection_direction = reflect(-light_direction, fs_in.vertex_normal);
 	float spec = pow(max(dot(view_direction, reflection_direction), 0.0), shininess);
@@ -60,6 +63,7 @@ void main(void) {
 	// brouillard
 	float fog_factor = (fog_end - length(view_position - fs_in.vertex_position)) / (fog_end - fog_start);
 	fog_factor = clamp(fog_factor, 0.0, 1.0);
+	fog_factor = 1.0 - step(0.5, fog_active) + step(0.5, fog_active) * fog_factor;
 	result = mix(vec3(fog_color), result, fog_factor);
 
 	frag_color = vec4(result, fs_in.alpha);

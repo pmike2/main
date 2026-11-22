@@ -8,6 +8,24 @@
 #include "utile.h"
 
 
+struct LIGHTING_CONFIG {
+	float _ambient_strength;
+	float _diffuse_strength;
+	float _specular_strength;
+	float _shininess;
+};
+
+const LIGHTING_CONFIG AMMO_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+const LIGHTING_CONFIG ELEVATION_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+const LIGHTING_CONFIG EXPLOSION_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+const LIGHTING_CONFIG LAKE_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+const LIGHTING_CONFIG RIVER_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+const LIGHTING_CONFIG SEA_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+const LIGHTING_CONFIG ELEMENT_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+const LIGHTING_CONFIG UNIT_LIGHTING_CONFIG = {0.1f, 1.5f, 2.5f, 32.0f};
+const LIGHTING_CONFIG BARRIER_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
+
+
 // dimensions écran
 const int MAIN_WIN_WIDTH = 1280;
 const int MAIN_WIN_HEIGHT = 1024;
@@ -35,6 +53,9 @@ const glm::vec3 LIGHT_COLOR(1.0f);
 const glm::vec4 FOG_COLOR(0.5f, 0.5f, 0.5f, 1.0f);
 const number FOG_START = 100.0;
 const number FOG_END = 500.0;
+
+const float FOW_UNWATCHED_MIX = 0.7f;
+const glm::vec4 FOW_COLOR(0.5f, 0.5f, 0.5f, 1.0f);
 
 const number PATH_START_CROSS_SIZE = 1.0;
 const glm::vec4 PATH_START_CROSS_COLOR(1.0f, 0.0f, 1.0f, 1.0f);

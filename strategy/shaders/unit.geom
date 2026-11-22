@@ -1,10 +1,11 @@
 #version 410 core
 
 uniform sampler2DArray fow_texture_array;
+uniform float fow_active;
+
 uniform float idx_team;
 uniform vec2 size;
 uniform vec2 origin;
-uniform float fow_active;
 
 
 layout (triangles) in;

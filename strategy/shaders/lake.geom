@@ -1,10 +1,13 @@
 #version 410 core
 
 uniform sampler2DArray fow_texture_array;
+uniform float fow_active;
+uniform vec4 fow_color;
+uniform float fow_unwatched_mix;
+
 uniform float idx_team;
 uniform vec2 size;
 uniform vec2 origin;
-uniform float fow_active;
 
 
 layout (triangles) in;
@@ -29,17 +32,17 @@ void main() {
 
 	gl_Position = (1.0 - step(0.3, fow)) * vec4(0.0) + step(0.3, fow) * gl_in[0].gl_Position;
 	gs_out.vertex_position = gs_in[0].vertex_position;
-	gs_out.vertex_diffuse_color = (1.0 - step(0.7, fow)) * mix(gs_in[0].vertex_diffuse_color, vec4(0.5, 0.5, 0.5, gs_in[0].vertex_diffuse_color.a), 0.7) + step(0.7, fow) * gs_in[0].vertex_diffuse_color;
+	gs_out.vertex_diffuse_color = (1.0 - step(0.7, fow)) * mix(gs_in[0].vertex_diffuse_color, vec4(fow_color.rgb, gs_in[0].vertex_diffuse_color.a), fow_unwatched_mix) + step(0.7, fow) * gs_in[0].vertex_diffuse_color;
 	EmitVertex();
 	
 	gl_Position = (1.0 - step(0.3, fow)) * vec4(0.0) + step(0.3, fow) * gl_in[1].gl_Position;
 	gs_out.vertex_position = gs_in[1].vertex_position;
-	gs_out.vertex_diffuse_color = (1.0 - step(0.7, fow)) * mix(gs_in[1].vertex_diffuse_color, vec4(0.5, 0.5, 0.5, gs_in[1].vertex_diffuse_color.a), 0.7) + step(0.7, fow) * gs_in[1].vertex_diffuse_color;
+	gs_out.vertex_diffuse_color = (1.0 - step(0.7, fow)) * mix(gs_in[1].vertex_diffuse_color, vec4(fow_color.rgb, gs_in[1].vertex_diffuse_color.a), fow_unwatched_mix) + step(0.7, fow) * gs_in[1].vertex_diffuse_color;
 	EmitVertex();
 	
 	gl_Position = (1.0 - step(0.3, fow)) * vec4(0.0) + step(0.3, fow) * gl_in[2].gl_Position;
 	gs_out.vertex_position = gs_in[2].vertex_position;
-	gs_out.vertex_diffuse_color = (1.0 - step(0.7, fow)) * mix(gs_in[2].vertex_diffuse_color, vec4(0.5, 0.5, 0.5, gs_in[2].vertex_diffuse_color.a), 0.7) + step(0.7, fow) * gs_in[2].vertex_diffuse_color;
+	gs_out.vertex_diffuse_color = (1.0 - step(0.7, fow)) * mix(gs_in[2].vertex_diffuse_color, vec4(fow_color.rgb, gs_in[2].vertex_diffuse_color.a), fow_unwatched_mix) + step(0.7, fow) * gs_in[2].vertex_diffuse_color;
 	EmitVertex();
 	
 	EndPrimitive();

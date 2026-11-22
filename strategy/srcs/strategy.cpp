@@ -543,7 +543,7 @@ void Strategy::draw_dash(std::string context_name, number dash_size, number gap_
 }
 
 
-void Strategy::draw_tree_stone(ViewSystem * view_system) {
+void Strategy::draw_tree_stone(ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context("tree_stone");
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -554,15 +554,22 @@ void Strategy::draw_tree_stone(ViewSystem * view_system) {
 	context->set_uniform("origin", glm::value_ptr(glm::vec2(_map->_aabb->_pos)));
 	context->set_uniform("idx_team", float(_config->_selected_team_idx));
 	context->set_uniform("fow_active", float(_config->_fow_active));
+	context->set_uniform("fow_color", glm::value_ptr(FOW_COLOR));
+	context->set_uniform("fow_unwatched_mix", FOW_UNWATCHED_MIX);
 	context->set_uniform("fog_start", float(FOG_START));
 	context->set_uniform("fog_end", float(FOG_END));
 	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", ELEMENT_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", ELEMENT_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", ELEMENT_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", ELEMENT_LIGHTING_CONFIG._shininess);
 	context->draw();
 	context->deactivate();
 }
 
 
-void Strategy::draw_elevation(ViewSystem * view_system) {
+void Strategy::draw_elevation(ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context= _gl_draw_manager->get_context("elevation");
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -571,18 +578,25 @@ void Strategy::draw_elevation(ViewSystem * view_system) {
 	context->set_uniform("view_position", glm::value_ptr(glm::vec3(view_system->_eye)));
 	context->set_uniform("size", glm::value_ptr(glm::vec2(_map->_aabb->_size)));
 	context->set_uniform("origin", glm::value_ptr(glm::vec2(_map->_aabb->_pos)));
-	context->set_uniform("z_fow", float(Z_FOW));
 	context->set_uniform("idx_team", float(_config->_selected_team_idx));
+	context->set_uniform("z_fow", float(Z_FOW));
 	context->set_uniform("fow_active", float(_config->_fow_active));
+	context->set_uniform("fow_color", glm::value_ptr(FOW_COLOR));
+	context->set_uniform("fow_unwatched_mix", FOW_UNWATCHED_MIX);
 	context->set_uniform("fog_start", float(FOG_START));
 	context->set_uniform("fog_end", float(FOG_END));
 	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
-	context->draw();	
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", ELEVATION_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", ELEVATION_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", ELEVATION_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", ELEVATION_LIGHTING_CONFIG._shininess);
+	context->draw();
 	context->deactivate();
 }
 
 
-void Strategy::draw_lake(ViewSystem * view_system) {
+void Strategy::draw_lake(ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context("lake");
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -593,18 +607,25 @@ void Strategy::draw_lake(ViewSystem * view_system) {
 	context->set_uniform("origin", glm::value_ptr(glm::vec2(_map->_aabb->_pos)));
 	context->set_uniform("idx_team", float(_config->_selected_team_idx));
 	context->set_uniform("fow_active", float(_config->_fow_active));
+	context->set_uniform("fow_color", glm::value_ptr(FOW_COLOR));
+	context->set_uniform("fow_unwatched_mix", FOW_UNWATCHED_MIX);
 	context->set_uniform("angle", float(_angle_lake));
 	context->set_uniform("amplitude", float(LAKE_WAVE_AMPLITUDE));
 	context->set_uniform("freq", float(LAKE_WAVE_FREQ));
 	context->set_uniform("fog_start", float(FOG_START));
 	context->set_uniform("fog_end", float(FOG_END));
 	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", LAKE_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", LAKE_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", LAKE_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", LAKE_LIGHTING_CONFIG._shininess);
 	context->draw();
 	context->deactivate();
 }
 
 
-void Strategy::draw_river(ViewSystem * view_system) {
+void Strategy::draw_river(ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context("river");
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -615,16 +636,23 @@ void Strategy::draw_river(ViewSystem * view_system) {
 	context->set_uniform("origin", glm::value_ptr(glm::vec2(_map->_aabb->_pos)));
 	context->set_uniform("idx_team", float(_config->_selected_team_idx));
 	context->set_uniform("fow_active", float(_config->_fow_active));
+	context->set_uniform("fow_color", glm::value_ptr(FOW_COLOR));
+	context->set_uniform("fow_unwatched_mix", FOW_UNWATCHED_MIX);
 	context->set_uniform("angle", float(_angle_river));
 	context->set_uniform("fog_start", float(FOG_START));
 	context->set_uniform("fog_end", float(FOG_END));
 	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", RIVER_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", RIVER_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", RIVER_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", RIVER_LIGHTING_CONFIG._shininess);
 	context->draw();
 	context->deactivate();
 }
 
 
-void Strategy::draw_sea(ViewSystem * view_system) {
+void Strategy::draw_sea(ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context("sea");
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -635,6 +663,8 @@ void Strategy::draw_sea(ViewSystem * view_system) {
 	context->set_uniform("origin", glm::value_ptr(glm::vec2(_map->_aabb->_pos)));
 	context->set_uniform("idx_team", float(_config->_selected_team_idx));
 	context->set_uniform("fow_active", float(_config->_fow_active));
+	context->set_uniform("fow_color", glm::value_ptr(FOW_COLOR));
+	context->set_uniform("fow_unwatched_mix", FOW_UNWATCHED_MIX);
 	context->set_uniform("angle", float(_angle_sea));
 	context->set_uniform("amplitude", float(SEA_WAVE_AMPLITUDE));
 	context->set_uniform("freq", float(SEA_WAVE_FREQ));
@@ -642,12 +672,17 @@ void Strategy::draw_sea(ViewSystem * view_system) {
 	context->set_uniform("fog_start", float(FOG_START));
 	context->set_uniform("fog_end", float(FOG_END));
 	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", SEA_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", SEA_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", SEA_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", SEA_LIGHTING_CONFIG._shininess);
 	context->draw();
 	context->deactivate();
 }
 
 
-void Strategy::draw_unit(UnitType * unit_type, ViewSystem * view_system) {
+void Strategy::draw_unit(UnitType * unit_type, ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context(unit_type->_name);
 	//std::cout << context->_n_pts << " ; " << context->_n_instances << "\n";
 	context->activate();
@@ -662,6 +697,11 @@ void Strategy::draw_unit(UnitType * unit_type, ViewSystem * view_system) {
 	context->set_uniform("fog_start", float(FOG_START));
 	context->set_uniform("fog_end", float(FOG_END));
 	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", UNIT_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", UNIT_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", UNIT_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", UNIT_LIGHTING_CONFIG._shininess);
 	context->draw();
 	context->deactivate();
 }
@@ -680,7 +720,7 @@ void Strategy::draw_unit_life() {
 }
 
 
-void Strategy::draw_ammo(AmmoType * ammo_type, ViewSystem * view_system) {
+void Strategy::draw_ammo(AmmoType * ammo_type, ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context(ammo_type->_name);
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -694,6 +734,11 @@ void Strategy::draw_ammo(AmmoType * ammo_type, ViewSystem * view_system) {
 	context->set_uniform("fog_start", float(FOG_START));
 	context->set_uniform("fog_end", float(FOG_END));
 	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", AMMO_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", AMMO_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", AMMO_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", AMMO_LIGHTING_CONFIG._shininess);
 	context->draw();
 	context->deactivate();
 }
@@ -709,7 +754,7 @@ void Strategy::draw_construction() {
 }
 
 
-void Strategy::draw_explosion(ViewSystem * view_system) {
+void Strategy::draw_explosion(ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context("explosion");
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -721,12 +766,21 @@ void Strategy::draw_explosion(ViewSystem * view_system) {
 	context->set_uniform("z_fow", float(Z_FOW));
 	context->set_uniform("idx_team", float(_config->_selected_team_idx));
 	context->set_uniform("fow_active", float(_config->_fow_active));
-	context->draw();	
+	context->set_uniform("fow_color", glm::value_ptr(FOW_COLOR));
+	context->set_uniform("fog_start", float(FOG_START));
+	context->set_uniform("fog_end", float(FOG_END));
+	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", EXPLOSION_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", EXPLOSION_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", EXPLOSION_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", EXPLOSION_LIGHTING_CONFIG._shininess);
+	context->draw();
 	context->deactivate();
 }
 
 
-void Strategy::draw_barrier(BarrierType * barrier_type, ViewSystem * view_system) {
+void Strategy::draw_barrier(BarrierType * barrier_type, ViewSystem * view_system, bool fog_active) {
 	GLDrawContext * context = _gl_draw_manager->get_context(barrier_type->_name);
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
@@ -737,6 +791,14 @@ void Strategy::draw_barrier(BarrierType * barrier_type, ViewSystem * view_system
 	context->set_uniform("origin", glm::value_ptr(glm::vec2(_map->_aabb->_pos)));
 	context->set_uniform("idx_team", float(_config->_selected_team_idx));
 	context->set_uniform("fow_active", float(_config->_fow_active));
+	context->set_uniform("fog_start", float(FOG_START));
+	context->set_uniform("fog_end", float(FOG_END));
+	context->set_uniform("fog_color", glm::value_ptr(FOG_COLOR));
+	context->set_uniform("fog_active", float(fog_active));
+	context->set_uniform("ambient_strength", BARRIER_LIGHTING_CONFIG._ambient_strength);
+	context->set_uniform("diffuse_strength", BARRIER_LIGHTING_CONFIG._diffuse_strength);
+	context->set_uniform("specular_strength", BARRIER_LIGHTING_CONFIG._specular_strength);
+	context->set_uniform("shininess", BARRIER_LIGHTING_CONFIG._shininess);
 	context->draw();
 	context->deactivate();
 }
@@ -745,19 +807,22 @@ void Strategy::draw_barrier(BarrierType * barrier_type, ViewSystem * view_system
 void Strategy::draw() {
 	// dessin dans texture overview
 	_overview->start_draw_in_texture();
-	draw_elevation(_overview->_view_system);
-	draw_tree_stone(_overview->_view_system);
+	draw_elevation(_overview->_view_system, false);
+	draw_tree_stone(_overview->_view_system, false);
 
-	// éléments mobiles
+	for (auto & barrier_type : _map->_barrier_types) {
+		draw_barrier(barrier_type.second, _overview->_view_system, false);
+	}
 	for (auto & unit_type : _map->_unit_types) {
-		draw_unit(unit_type.second, _overview->_view_system);
+		draw_unit(unit_type.second, _overview->_view_system, false);
 	}
 	for (auto & ammo_type : _map->_ammo_types) {
-		draw_ammo(ammo_type.second, _overview->_view_system);
+		draw_ammo(ammo_type.second, _overview->_view_system, false);
 	}
-	draw_lake(_overview->_view_system);
-	draw_river(_overview->_view_system);
-	draw_sea(_overview->_view_system);
+	draw_explosion(_overview->_view_system, false);
+	draw_lake(_overview->_view_system, false);
+	draw_river(_overview->_view_system, false);
+	draw_sea(_overview->_view_system, false);
 	_overview->end_draw_in_texture();
 
 	// -----------------------------
@@ -769,23 +834,23 @@ void Strategy::draw() {
 	//draw_debug();
 
 	// environnement
-	draw_elevation(_view_system);
-	draw_tree_stone(_view_system);
+	draw_elevation(_view_system, true);
+	draw_tree_stone(_view_system, true);
 
 	for (auto & barrier_type : _map->_barrier_types) {
-		draw_barrier(barrier_type.second, _view_system);
+		draw_barrier(barrier_type.second, _view_system, true);
 	}
 
 	// éléments mobiles
 	for (auto & unit_type : _map->_unit_types) {
-		draw_unit(unit_type.second, _view_system);
+		draw_unit(unit_type.second, _view_system, true);
 	}
 	for (auto & ammo_type : _map->_ammo_types) {
-		draw_ammo(ammo_type.second, _view_system);
+		draw_ammo(ammo_type.second, _view_system, true);
 	}
 
 	// effets
-	draw_explosion(_view_system);
+	draw_explosion(_view_system, true);
 	
 	// linéaires
 	for (auto context_name : std::vector<std::string>{"grid", "bbox"}) {
@@ -796,9 +861,9 @@ void Strategy::draw() {
 	draw_dash("selection", 8.0, 8.0, 6.0);
 
 	// éléments transparents
-	draw_lake(_view_system);
-	draw_river(_view_system);
-	draw_sea(_view_system);
+	draw_lake(_view_system, true);
+	draw_river(_view_system, true);
+	draw_sea(_view_system, true);
 	draw_select();
 	
 	// texte
@@ -1776,7 +1841,7 @@ void Strategy::update_sea() {
 	context->set_data(data);
 	delete[] data;
 
-	//context->show_data();
+	//xcontext->show_data();
 }
 
 
