@@ -625,7 +625,9 @@ void AnimatedObjInstance::anim(time_point t) {
 			}
 		}
 		// sinon on attend la fin pour passer à l'action suivante
-		else if (_idx_frame >= _model->_actions[_idx_action]->_frames.size()) {
+		//else if (_idx_frame >= _model->_actions[_idx_action]->_frames.size()) {
+		// non finalement c'est mieux de passer directement à l'action suivante
+		else {
 			_idx_action = _model->get_action_idx(_next_action);
 			_idx_frame = 0;
 			_next_action = "";

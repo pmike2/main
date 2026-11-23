@@ -167,6 +167,26 @@ def get_bones():
     return bones
 
 
+def get_pois():
+    """Points of interests."""
+    result = {}
+    for obj in bpy.data.objects:
+        if obj.name.startswith("poi_"):
+            obj_verts = obj.data.vertices
+            g = [0.0, 0.0, 0.0]
+            for vert in obj_verts:
+                g[0] += vert.co.x
+                g[1] += vert.co.y
+                g[2] += vert.co.z
+            g[0] /= len(obj_verts)
+            g[1] /= len(obj_verts)
+            g[2] /= len(obj_verts)
+            
+            result[obj.name.split("poi_")[1]] = g
+
+    return result
+    
+
 def gen_json(filepath):
     """Création json."""
     data = {
@@ -174,7 +194,8 @@ def gen_json(filepath):
         "bones" : get_bones(),
         "actions" : get_actions(),
         "rigid_objects" : get_rigid_objects_parent_bones(),
-        "fps" : bpy.context.scene.render.fps
+        "fps" : bpy.context.scene.render.fps,
+        "pois" : get_pois()
     }
 
     with open(filepath, 'w') as f:

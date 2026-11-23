@@ -133,6 +133,7 @@ struct AnimatedObjModel {
 	uint _buffer_texture_data_size; // taille du buffer texture
 	float * _buffer_texture_data; // data buffer texture où sont stockés toutes les matrices de transfo
 	float * _idx_texture_data; // data texture où sont stockés les index pointant vers le buffer texture pour chaque couple (idx_action, idx_frame)
+	std::map<std::string, pt_3d> _pois; // points of interest
 };
 
 

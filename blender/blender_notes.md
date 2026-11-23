@@ -163,6 +163,9 @@ Fonctionne uniquement quand on a des objets distincts.
 4. select bone
 5. **ctrl + p** : set parent to bone -> l'objet est maintenant attaché au bone
 
+On peut également assigner le bone parent dans l'onglet Relations de l'objet mais parfois cela déplace l'objet.  
+Il vaut alors mieux passer par la méthode précédente.  
+
 ---
 
 ## Animating

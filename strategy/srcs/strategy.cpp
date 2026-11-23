@@ -108,10 +108,10 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 		std::cout << "loading map\n";
 	}
 	
-	_map->randomize(_config->_current_rand_config);
+	//_map->randomize(_config->_current_rand_config);
 	//_map->clear();
-	_map->add_first_units2teams(t);
-	//_map->load("../data/maps/map1", t);
+	//_map->add_first_units2teams(t);
+	_map->load("../data/maps/map1", t);
 
 	zoom2first_unit_of_selected_team();
 
@@ -126,6 +126,7 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	_ihm = new GLIHM(_gl_draw_manager, _view_system->_screengl, "../data/ihm.json");
 
 	add_fow();
+	add_biomes();
 
 	_overview = new OverView(_gl_draw_manager);
 
@@ -161,28 +162,6 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	}
 
 	//_gl_draw_manager->set_verbose(true);
-
-	GLDrawContext * context = _gl_draw_manager->get_context("elevation");
-	std::vector<fs> elevation_diffuse_textures;
-	
-	/*for (auto & png_path : std::filesystem::directory_iterator("../data/elevation/textures")) {
-		if (png_path.path().extension() == ".png") {
-			elevation_textures.push_back(png_path);
-		}
-	}*/
-	for (auto & biome : _map->_elevation->_biomes) {
-		elevation_diffuse_textures.push_back(biome->_diffuse_texture_path);
-	}
-
-	_gl_draw_manager->add_texture(
-		context->_name, "diffuse_texture", GL_TEXTURE_2D_ARRAY,
-			std::map<GLenum, int>{
-			{GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR}, {GL_TEXTURE_MAG_FILTER, GL_LINEAR},
-			{GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT}, {GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT}
-			},
-		GL_RGBA, glm::uvec3(TEXTURE_SIZE, TEXTURE_SIZE, elevation_diffuse_textures.size()), GL_BGRA, GL_UNSIGNED_BYTE
-	);
-	_gl_draw_manager->set_texture_data(context->_name, "diffuse_texture", elevation_diffuse_textures);
 }
 
 
@@ -253,6 +232,26 @@ void Strategy::add_animated_model(AnimatedObjModel * model) {
 	GL_RGBA, glm::uvec3(TEXTURE_SIZE, TEXTURE_SIZE, diffuse_textures.size()), GL_BGRA, GL_UNSIGNED_BYTE
 	);
 	_gl_draw_manager->set_texture_data(context->_name, "normal_texture", normal_textures);*/
+}
+
+
+void Strategy::add_biomes() {
+	GLDrawContext * context = _gl_draw_manager->get_context("elevation");
+	std::vector<fs> elevation_diffuse_textures;
+	
+	for (auto & biome : _map->_elevation->_biomes) {
+		elevation_diffuse_textures.push_back(biome->_diffuse_texture_path);
+	}
+
+	_gl_draw_manager->add_texture(
+		context->_name, "diffuse_texture", GL_TEXTURE_2D_ARRAY,
+			std::map<GLenum, int>{
+			{GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR}, {GL_TEXTURE_MAG_FILTER, GL_LINEAR},
+			{GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT}, {GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT}
+			},
+		GL_RGBA, glm::uvec3(TEXTURE_SIZE, TEXTURE_SIZE, elevation_diffuse_textures.size()), GL_BGRA, GL_UNSIGNED_BYTE
+	);
+	_gl_draw_manager->set_texture_data(context->_name, "diffuse_texture", elevation_diffuse_textures);
 }
 
 

@@ -63,6 +63,8 @@ public:
 
 	void add_fow();
 	void add_animated_model(AnimatedObjModel * model);
+	void add_biomes();
+
 	Team * get_selected_team();
 	void zoom2first_unit_of_selected_team();
 	
