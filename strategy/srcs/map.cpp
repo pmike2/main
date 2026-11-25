@@ -500,7 +500,8 @@ void Map::anim(time_point t, bool fow_active) {
 	for (auto & team : _teams) {
 		for (auto & unit : team->_units) {
 			if (unit->_unit_status == UNIT_SHOOTING) {
-				pt_3d pos = unit->_position + pt_3d(unit->_model2world * pt_4d(unit->_type->_model->_pois["canon"], 1.0));
+				//pt_3d pos = unit->_position + mat_3d(unit->_model2world) * unit->_type->_model->_pois["canon"];
+				pt_3d pos = pt_3d(unit->_model2world * pt_4d(unit->_type->_model->_pois["canon"], 1.0));
 				_ammos.push_back(new Ammo(unit->_type->_ammo_type, pos, unit->_target->_position));
 				unit->set_status(GMO_IDLE, UNIT_ATTACKING);
 			}
