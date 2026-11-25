@@ -320,6 +320,17 @@ AnimatedObjModel::AnimatedObjModel(fs json_path) : _buffer_texture_data(NULL), _
 		_actions.push_back(action);
 	}
 
+	// points d'interet
+	for (json::iterator it_poi = js["pois"].begin(); it_poi != js["pois"].end(); ++it_poi) {
+		std::string poi_name = it_poi.key();
+		json js_poi = it_poi.value();
+		pt_3d pt;
+		for (uint i=0; i<3; ++i) {
+			pt[i] = js_poi[i];
+		}
+		_pois[poi_name] = pt;
+	}
+
 	// tri des poids les plus influents (si > 4)
 	for (auto & object : _objects) {
 		object->sort_per_weight();
