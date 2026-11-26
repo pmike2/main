@@ -460,6 +460,46 @@ std::ostream & operator << (std::ostream & os, const GLDrawTexture & tex) {
 
 
 // --------------------------------------------------------
+GLDrawTextureBuffer::GLDrawTextureBuffer() {
+
+}
+
+
+GLDrawTextureBuffer::GLDrawTextureBuffer(std::string name, GLenum internal_format, uint offset, uint size) :
+	_name(name), _internal_format(internal_format), _offset(offset), _size(size)
+{
+	glGenBuffers(1, &_buf_id);
+	glGenTextures(1, &_tex_id);
+}
+
+
+GLDrawTextureBuffer::~GLDrawTextureBuffer() {
+
+}
+
+
+void GLDrawTextureBuffer::set_data(void * data) {
+	glBindBuffer(GL_TEXTURE_BUFFER, _buf_id);
+	
+	glBufferData(GL_TEXTURE_BUFFER, _size, data, GL_STATIC_DRAW);
+
+	glActiveTexture(GL_TEXTURE0 + _offset);
+	glBindTexture(GL_TEXTURE_BUFFER, _tex_id);
+	glActiveTexture(0);
+	glTexBuffer(GL_TEXTURE_BUFFER, _internal_format, _buf_id);
+	
+	glBindBuffer(GL_TEXTURE_BUFFER, 0);
+}
+
+
+std::ostream & operator << (std::ostream & os, const GLDrawTextureBuffer & tb) {
+	os << "name = " << tb._name << " ; internal_format = " << tb._internal_format << " ; offset = " << tb._offset << " ; tex_id = " << tb._tex_id;
+	os << " ; buf_id = " << tb._buf_id << " ; size = " << tb._size;
+	return os;
+}
+
+
+// --------------------------------------------------------
 GLDrawTexturePool::GLDrawTexturePool() {
 
 }
@@ -472,6 +512,14 @@ GLDrawTexturePool::~GLDrawTexturePool() {
 	_textures.clear();
 }
 
+
+// un peu bourrin car on a juste besoin de ne pas avoir les mêmes offsets pour un contexte donné, mais au moins on est sûr
+// que chaque texture / texture_buffer a un offset unique
+uint GLDrawTexturePool::get_next_texture_offset() {
+	return _textures.size() + _texture_buffers.size();
+}
+
+// partie texture --------------------------------------------------
 
 GLDrawTexture * GLDrawTexturePool::get_texture(std::string texture_name) {
 	for (auto & texture : _textures) {
@@ -503,8 +551,7 @@ GLDrawTexture * GLDrawTexturePool::add_texture(std::string texture_name, GLenum 
 		}
 	}
 
-	uint offset = _textures.size();
-	GLDrawTexture * texture = new GLDrawTexture(texture_name, target, offset, params, internal_format, size, format, type);
+	GLDrawTexture * texture = new GLDrawTexture(texture_name, target, get_next_texture_offset(), params, internal_format, size, format, type);
 	_textures.push_back(texture);
 
 	return texture;
@@ -519,8 +566,7 @@ GLDrawTexture * GLDrawTexturePool::add_texture(std::string context_name, std::st
 		}
 	}
 
-	uint offset = _textures.size();
-	GLDrawTexture * texture = new GLDrawTexture(texture_name, target, offset, params, internal_format, size, format, type);
+	GLDrawTexture * texture = new GLDrawTexture(texture_name, target, get_next_texture_offset(), params, internal_format, size, format, type);
 	_textures.push_back(texture);
 
 	add_texture2context(context_name, texture);
@@ -537,44 +583,80 @@ void GLDrawTexturePool::add_texture2context(std::string context_name, GLDrawText
 }
 
 
+// partie texture_buffer --------------------------------------------------
+
+GLDrawTextureBuffer * GLDrawTexturePool::get_texture_buffer(std::string texture_name) {
+	for (auto & texture : _texture_buffers) {
+		if (texture->_name == texture_name) {
+			return texture;
+		}
+	}
+	std::cerr << "GLDrawTexturePool::get_texture_buffer : " << texture_name << " inexistante\n";
+	return NULL;
+}
+
+
+GLDrawTextureBuffer * GLDrawTexturePool::get_texture_buffer(std::string context_name, std::string texture_name) {
+	for (auto & texture : _context2texture_buffers[context_name]) {
+		if (texture->_name == texture_name) {
+			return texture;
+		}
+	}
+	std::cerr << "GLDrawTexturePool::get_texture_buffer : " << texture_name << " inexistante\n";
+	return NULL;
+}
+
+
+GLDrawTextureBuffer * GLDrawTexturePool::add_texture_buffer(std::string texture_name, GLenum internal_format, uint size) {
+	for (auto & texture : _texture_buffers) {
+		if (texture->_name == texture_name) {
+			std::cerr << "GLDrawTexturePool::add_texture_buffer : " << texture_name << " existe déjà\n";
+			return NULL;
+		}
+	}
+
+	GLDrawTextureBuffer * texture = new GLDrawTextureBuffer(texture_name, internal_format, get_next_texture_offset(), size);
+	_texture_buffers.push_back(texture);
+
+	return texture;
+}
+
+
+GLDrawTextureBuffer * GLDrawTexturePool::add_texture_buffer(std::string context_name, std::string texture_name, GLenum internal_format, uint size) {
+	for (auto & texture : _context2texture_buffers[context_name]) {
+		if (texture->_name == texture_name) {
+			std::cerr << "GLDrawTexturePool::add_texture_buffer : " << texture_name << " existe déjà\n";
+			return NULL;
+		}
+	}
+
+	GLDrawTextureBuffer * texture = new GLDrawTextureBuffer(texture_name, internal_format, get_next_texture_offset(), size);
+	_texture_buffers.push_back(texture);
+
+	add_texture_buffer2context(context_name, texture);
+
+	return texture;
+}
+
+
+void GLDrawTexturePool::add_texture_buffer2context(std::string context_name, GLDrawTextureBuffer * texture) {
+	if (_context2texture_buffers.count(context_name) == 0) {
+		_context2texture_buffers[context_name] = std::vector<GLDrawTextureBuffer *>{};
+	}
+	_context2texture_buffers[context_name].push_back(texture);
+}
+
+
 std::ostream & operator << (std::ostream & os, const GLDrawTexturePool & texpool) {
+	os << "textures :\n";
 	for (auto & texture : texpool._textures) {
 		os << *texture << "\n";
 	}
+	os << "texture_buffers :\n";
+	for (auto & texture : texpool._texture_buffers) {
+		os << *texture << "\n";
+	}
 	return os;
-}
-
-
-// --------------------------------------------------------
-GLDrawTextureBuffer::GLDrawTextureBuffer() {
-
-}
-
-
-GLDrawTextureBuffer::GLDrawTextureBuffer(std::string name, GLenum internal_format, uint offset, uint size) :
-	_name(name), _internal_format(internal_format), _offset(offset), _size(size)
-{
-	glGenBuffers(1, &_buf_id);
-	glGenTextures(1, &_tex_id);
-}
-
-
-GLDrawTextureBuffer::~GLDrawTextureBuffer() {
-
-}
-
-
-void GLDrawTextureBuffer::set_data(void * data) {
-	glBindBuffer(GL_TEXTURE_BUFFER, _buf_id);
-	
-	glBufferData(GL_TEXTURE_BUFFER, _size, data, GL_STATIC_DRAW);
-
-	glActiveTexture(GL_TEXTURE0 + _offset);
-	glBindTexture(GL_TEXTURE_BUFFER, _tex_id);
-	glActiveTexture(0);
-	glTexBuffer(GL_TEXTURE_BUFFER, _internal_format, _buf_id);
-	
-	glBindBuffer(GL_TEXTURE_BUFFER, 0);
 }
 
 
@@ -711,6 +793,7 @@ GLDrawContext::GLDrawContext(std::string name, GLuint prog, GLenum draw_mode, st
 	}
 
 	_texture_pool->_context2textures[_name] = std::vector<GLDrawTexture *>{};
+	_texture_pool->_context2texture_buffers[_name] = std::vector<GLDrawTextureBuffer *>{};
 
 	glGenVertexArrays(1, &_vao);
 
@@ -842,12 +925,12 @@ void GLDrawContext::activate() {
 		glUniform1i(uniform->_loc, texture->_offset);
 	}
 
-	for (auto & texture_buffer : _texture_buffers) {
-		glActiveTexture(GL_TEXTURE0 + texture_buffer->_offset);
-		glBindTexture(GL_TEXTURE_BUFFER, texture_buffer->_tex_id);
+	for (auto & texture : _texture_pool->_context2texture_buffers[_name]) {
+		glActiveTexture(GL_TEXTURE0 + texture->_offset);
+		glBindTexture(GL_TEXTURE_BUFFER, texture->_tex_id);
 		glActiveTexture(0);
-		GLDrawContextUniform * uniform = get_uniform(texture_buffer->_name);
-		glUniform1i(uniform->_loc, texture_buffer->_offset);
+		GLDrawContextUniform * uniform = get_uniform(texture->_name);
+		glUniform1i(uniform->_loc, texture->_offset);
 	}
 }
 
@@ -870,8 +953,8 @@ void GLDrawContext::deactivate() {
 		glActiveTexture(0);
 	}
 
-	for (auto & texture_buffer : _texture_buffers) {
-		glActiveTexture(GL_TEXTURE0 + texture_buffer->_offset);
+	for (auto & texture : _texture_pool->_context2texture_buffers[_name]) {
+		glActiveTexture(GL_TEXTURE0 + texture->_offset);
 		glBindTexture(GL_TEXTURE_BUFFER, 0);
 		glActiveTexture(0);
 	}
@@ -1087,6 +1170,9 @@ std::ostream & operator << (std::ostream & os, const GLDrawContext & dc) {
 	for (auto & buffer : dc._buffers) {
 		os << "\t" << *buffer << "\n";
 	}
+
+	os << "texture pool\n";
+	os << *dc._texture_pool << "\n";
 
 	return os;
 }
@@ -1408,22 +1494,27 @@ void GLDrawManager::set_texture_data(std::string context_name, std::string textu
 }
 
 
+void GLDrawManager::add_texture_buffer(std::string texture_buffer_name, GLenum internal_format, uint size) {
+	_texture_pool->add_texture_buffer(texture_buffer_name, internal_format, size);
+}
+
+
 void GLDrawManager::add_texture_buffer(std::string context_name, std::string texture_buffer_name, GLenum internal_format, uint size) {
-	GLDrawContext * context = get_context(context_name);
-	uint offset = context->_texture_buffers.size();
-	GLDrawTextureBuffer * texture_buffer = new GLDrawTextureBuffer(texture_buffer_name, internal_format, offset, size);
-	context->_texture_buffers.push_back(texture_buffer);
+	_texture_pool->add_texture_buffer(context_name, texture_buffer_name, internal_format, size);
+}
+
+
+void GLDrawManager::set_texture_buffer_data(std::string texture_buffer_name, void * data) {
+	GLDrawTextureBuffer * texture = _texture_pool->get_texture_buffer(texture_buffer_name);
+	texture->set_data(data);
+
 }
 
 
 void GLDrawManager::set_texture_buffer_data(std::string context_name, std::string texture_buffer_name, void * data) {
-	GLDrawContext * context = get_context(context_name);
-	for (auto & texture_buffer: context->_texture_buffers) {
-		if (texture_buffer->_name == texture_buffer_name) {
-			texture_buffer->set_data(data);
-			break;
-		}
-	}
+	GLDrawTextureBuffer * texture = _texture_pool->get_texture_buffer(context_name, texture_buffer_name);
+	texture->set_data(data);
+
 }
 
 

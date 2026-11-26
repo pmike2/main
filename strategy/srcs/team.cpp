@@ -316,7 +316,7 @@ void Team::selected_units_goto(pt_3d pt) {
 void Team::unit_attack(Unit * unit, Unit * target, time_point t, bool fow_active) {
 	if (attack_unit_check(unit, target, fow_active)) {
 		unit->_target = target;
-		unit->set_status(GMO_IDLE, UNIT_ATTACKING);
+		unit->set_status(GMO_IDLE, UNIT_PREPARING_ATTACK);
 		_path_finder->stop_gmo(unit);
 	}
 }

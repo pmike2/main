@@ -863,26 +863,26 @@ bool ViewSystem::intersects_pts(std::vector<pt_3d> pts, bool selection) {
 
 // cf https://zeux.io/2009/01/31/view-frustum-culling-optimization-introduction
 bool ViewSystem::intersects_pts(pt_3d * pts, uint n_pts, bool selection) {
-	bool b= false;
+	bool b = false;
 	pt_3d norms[4];
 	if (selection) {
 		for (uint i=0; i<4; ++i) {
-			norms[i]= _rect_select->_norms[i];
+			norms[i] = _rect_select->_norms[i];
 		}
 	}
 	else {
 		// faut-il ajouter _norm_far et _norm_near ? sinon le cone est infini
-		norms[0]= _norm_left;
-		norms[1]= _norm_right;
-		norms[2]= _norm_top;
-		norms[3]= _norm_bottom;
+		norms[0] = _norm_left;
+		norms[1] = _norm_right;
+		norms[2] = _norm_top;
+		norms[3] = _norm_bottom;
 	}
 
 	for (uint i=0; i<4; ++i) {
-		b= false;
+		b = false;
 		for (uint j=0; j<n_pts; ++j) {
-			if (glm::dot(pts[j]- _eye, norms[i])> 0.0) {
-				b= true;
+			if (glm::dot(pts[j] - _eye, norms[i]) > 0.0) {
+				b = true;
 				break;
 			}
 		}

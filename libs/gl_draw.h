@@ -66,6 +66,24 @@ struct GLDrawTexture {
 };
 
 
+// Texture buffer ; https://wikis.khronos.org/opengl/Buffer_Texture
+struct GLDrawTextureBuffer {
+	GLDrawTextureBuffer();
+	GLDrawTextureBuffer(std::string name, GLenum internal_format, uint offset, uint size);
+	~GLDrawTextureBuffer();
+	void set_data(void * data);
+	friend std::ostream & operator << (std::ostream & os, const GLDrawTextureBuffer & tb);
+
+
+	std::string _name; // nom
+	GLenum _internal_format; // format interne
+	uint _offset; // offset
+	uint _tex_id; // id texture
+	uint _buf_id; // id buffer
+	uint _size; // taille buffer en octets
+};
+
+
 // Pool de textures
 // c'est _context2textures qui permet de savoir quelle texture est dispo dans quel contexte
 // afin de gérer le cas où une même texture (même nom) doit être accessible par plusieurs contextes
@@ -73,6 +91,8 @@ struct GLDrawTexture {
 struct GLDrawTexturePool {
 	GLDrawTexturePool();
 	~GLDrawTexturePool();
+	// renvoie un offset unique à assigner à une texture ou un texture_buffer
+	uint get_next_texture_offset();
 	// get texture globale
 	GLDrawTexture * get_texture(std::string texture_name);
 	// get texture spécifique à un contexte
@@ -83,33 +103,25 @@ struct GLDrawTexturePool {
 	GLDrawTexture * add_texture(std::string context_name, std::string name, GLenum target, std::map<GLenum, int> params, int internal_format, glm::uvec3 size, GLenum format, GLenum type);
 	// ajout d'une texture à contexte
 	void add_texture2context(std::string context_name, GLDrawTexture * texture);
-	
+
+	// get texture_buffer globale
+	GLDrawTextureBuffer * get_texture_buffer(std::string texture_name);
+	// get texture_buffer spécifique à un contexte
+	GLDrawTextureBuffer * get_texture_buffer(std::string context_name, std::string texture_name);
+	// ajout texture_buffer
+	GLDrawTextureBuffer * add_texture_buffer(std::string name, GLenum internal_format, uint size);
+	// ajout texture_buffer spécifique à un contexte
+	GLDrawTextureBuffer * add_texture_buffer(std::string context_name, std::string name, GLenum internal_format, uint size);
+	// ajout d'une texture_buffer à contexte
+	void add_texture_buffer2context(std::string context_name, GLDrawTextureBuffer * texture);
+
 	friend std::ostream & operator << (std::ostream & os, const GLDrawTexturePool & texpool);
 
 
 	std::vector<GLDrawTexture *> _textures;
 	std::map<std::string, std::vector<GLDrawTexture *> > _context2textures;
-};
-
-
-// ===============================================
-// TODO : faire un pool de texture buffer comme GLDrawTexturePool 
-// ===============================================
-
-// Texture buffer ; https://wikis.khronos.org/opengl/Buffer_Texture
-struct GLDrawTextureBuffer {
-	GLDrawTextureBuffer();
-	GLDrawTextureBuffer(std::string name, GLenum internal_format, uint offset, uint size);
-	~GLDrawTextureBuffer();
-	void set_data(void * data);
-
-
-	std::string _name; // nom
-	GLenum _internal_format; // format interne
-	uint _offset; // offset
-	uint _tex_id; // id texture
-	uint _buf_id; // id buffer
-	uint _size; // taille buffer en octets
+	std::vector<GLDrawTextureBuffer *> _texture_buffers;
+	std::map<std::string, std::vector<GLDrawTextureBuffer *> > _context2texture_buffers;
 };
 
 
@@ -193,7 +205,6 @@ struct GLDrawContext {
 	GLuint _vao; // VAO
 	std::vector<GLDrawContextUniform *> _uniforms; // uniforms
 	std::vector<GLDrawContextBuffer *> _buffers; // buffers
-	std::vector<GLDrawTextureBuffer *> _texture_buffers; // texture buffers
 	uint _n_pts; // nombre de points
 	uint _n_instances; // nombre d'instances ; utilisé seulement si un des buffers est instanced
 	bool _active; // est-til actif
@@ -220,7 +231,7 @@ struct GLDrawManager {
 	void add_texture(std::string texture_name, GLenum target, std::map<GLenum, int> params, int internal_format, glm::uvec3 size, GLenum format, GLenum type);
 	// ajout d'une texture pour un contexte spécifique
 	void add_texture(std::string context_name, std::string texture_name, GLenum target, std::map<GLenum, int> params, int internal_format, glm::uvec3 size, GLenum format, GLenum type);
-	// set texture data pour une texture globale
+	// set texture data pour une texture potentiellement partagé parmi les contextes
 	void set_texture_data(std::string texture_name, void * data, int depth = -1, int width = -1, int height = -1);
 	// set texture data pour une texture spécifique à un contexte
 	void set_texture_data(std::string context_name, std::string texture_name, void * data, int depth = -1, int width = -1, int height = -1);
@@ -233,11 +244,15 @@ struct GLDrawManager {
 	void set_texture_data(std::string texture_name, std::vector<fs> pngs);
 	void set_texture_data(std::string context_name, std::string texture_name, std::vector<fs> pngs);
 
-	// ajout texture buffer
+	// ajout texture buffer potentiellement partagé parmi les contextes
+	void add_texture_buffer(std::string texture_buffer_name, GLenum internal_format, uint size);
+	// ajout texture buffer pour un contexte spécifique
 	void add_texture_buffer(std::string context_name, std::string texture_buffer_name, GLenum internal_format, uint size);
-	// set texture buffer data
+	// set texture buffer data pour une texture potentiellement partagé parmi les contextes
+	void set_texture_buffer_data(std::string texture_buffer_name, void * data);
+	// set texture buffer data pour une texture spécifique à un contexte
 	void set_texture_buffer_data(std::string context_name, std::string texture_buffer_name, void * data);
-	
+
 	// gestion verbosité
 	void set_verbose(bool verbose);
 	friend std::ostream & operator << (std::ostream & os, const GLDrawManager & gdm);
@@ -245,7 +260,6 @@ struct GLDrawManager {
 
 	std::vector<GLDrawContext *> _contexts;
 	GLDrawTexturePool * _texture_pool;
-	//GLDrawTextureBufferPool * _texture_buffer_pool;
 	bool _verbose;
 };
 

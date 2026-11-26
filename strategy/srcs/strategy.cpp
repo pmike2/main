@@ -109,9 +109,10 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	}
 	
 	//_map->randomize(_config->_current_rand_config);
-	//_map->clear();
+	_map->clear();
 	//_map->add_first_units2teams(t);
-	_map->load("../data/maps/map1", t);
+	//_map->load("../data/maps/map1", t);
+	_map->add_n_rand_units(1000, t);
 
 	zoom2first_unit_of_selected_team();
 

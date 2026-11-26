@@ -19,7 +19,7 @@ AmmoType::AmmoType(fs json_path) {
 
 	_name = json_path.stem();
 	_damage = js["damage"];
-	_rate = js["rate"];
+	//_rate = js["rate"];
 	_velocity = js["velocity"];
 	_max_distance = js["max_distance"];
 	_explosion_radius = js["explosion_radius"];

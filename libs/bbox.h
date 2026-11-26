@@ -88,6 +88,7 @@ public:
 	mat_4d _model2world;
 	BBox * _bbox;
 	bool _selected;
+	
 	//bool _visible;
 	//bool _active;
 	//number _dist2;

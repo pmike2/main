@@ -157,6 +157,19 @@ void Map::add_first_units2teams(time_point t) {
 }
 
 
+void Map::add_n_rand_units(uint n_units, time_point t) {
+	for (auto & team : _teams) {
+		for (uint i=0; i<n_units; ++i) {
+			// buffer pour ne pas être sur les bords
+			pt_2d position = rand_pt_2d(_aabb->_pos + 0.1 * _aabb->_size, _aabb->_pos + 0.9 * _aabb->_size);
+			//if (team->add_unit_check(_unit_types["infantery"], position, false, false)) {
+				team->add_unit(_unit_types["infantery"], position, t);
+			//}
+		}
+	}
+}
+
+
 void Map::add_river(pt_2d pos) {
 	River * river = _elements->add_river(pos);
 	if (river == NULL) {
@@ -500,7 +513,7 @@ void Map::anim(time_point t, bool fow_active) {
 	for (auto & team : _teams) {
 		for (auto & unit : team->_units) {
 			if (unit->_unit_status == UNIT_SHOOTING) {
-				//pt_3d pos = unit->_position + mat_3d(unit->_model2world) * unit->_type->_model->_pois["canon"];
+				// la création du ammo se fait au POI canon, avec model2world appliqué
 				pt_3d pos = pt_3d(unit->_model2world * pt_4d(unit->_type->_model->_pois["canon"], 1.0));
 				_ammos.push_back(new Ammo(unit->_type->_ammo_type, pos, unit->_target->_position));
 				unit->set_status(GMO_IDLE, UNIT_ATTACKING);

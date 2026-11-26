@@ -45,6 +45,7 @@ struct Map {
 	~Map();
 	
 	void add_first_units2teams(time_point t);
+	void add_n_rand_units(uint n_units, time_point t);
 	void add_river(pt_2d pos);
 	void add_lake(pt_2d pos);
 	void add_tree(std::string species_name, pt_2d pos);

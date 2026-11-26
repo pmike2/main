@@ -17,7 +17,7 @@ struct AmmoType {
 
 	std::string _name;
 	number _damage;
-	number _rate;
+	//number _rate;
 	number _velocity;
 	number _max_distance;
 	number _explosion_radius;

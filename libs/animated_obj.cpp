@@ -292,6 +292,8 @@ AnimatedObjModel::AnimatedObjModel(fs json_path) : _buffer_texture_data(NULL), _
 		std::string action_name = it_action.key();
 		json js_action = it_action.value();
 		AnimatedObjAction * action = new AnimatedObjAction(action_name);
+		
+		// frames
 		for (auto & f : js_action["frames"]) {
 			AnimatedObjFrame * frame = new AnimatedObjFrame();
 			for (json::iterator it_f = f.begin(); it_f != f.end(); ++it_f) {
@@ -303,18 +305,27 @@ AnimatedObjModel::AnimatedObjModel(fs json_path) : _buffer_texture_data(NULL), _
 			action->_frames.push_back(frame);
 		}
 
+		// loop
+		uint start_idx = uint(js_action["start"]);
 		if (js_action["loopstart"].is_null()) {
 			action->_loop_start_idx = 0;
 		}
 		else {
-			action->_loop_start_idx = uint(js_action["loopstart"]) - uint(js_action["start"]);
+			action->_loop_start_idx = uint(js_action["loopstart"]) - start_idx;
 		}
 
 		if (js_action["loopend"].is_null()) {
 			action->_loop_end_idx = action->_frames.size() - 1;
 		}
 		else {
-			action->_loop_end_idx = uint(js_action["loopend"]) - uint(js_action["start"]);
+			action->_loop_end_idx = uint(js_action["loopend"]) - start_idx;
+		}
+
+		// fois
+		for (json::iterator it_foi = js_action["fois"].begin(); it_foi != js_action["fois"].end(); ++it_foi) {
+			std::string foi_name = it_foi.key();
+			uint foi_idx = uint(it_foi.value());
+			action->_fois[foi_idx - start_idx] = foi_name;
 		}
 
 		_actions.push_back(action);
@@ -642,6 +653,18 @@ void AnimatedObjInstance::anim(time_point t) {
 			_idx_action = _model->get_action_idx(_next_action);
 			_idx_frame = 0;
 			_next_action = "";
+		}
+
+		// on vide la queue si on ne l'utilise pas
+		if (_fois.size() > 10) {
+			_fois = std::queue<std::string>();
+		}
+		// si on est sur un idx correspondant à un foi pour cette action, on le pousse dans la queue
+		for (auto & foi : _model->_actions[_idx_action]->_fois) {
+			if (_idx_frame == foi.first) {
+				_fois.push(foi.second);
+				break;
+			}
 		}
 	}
 }

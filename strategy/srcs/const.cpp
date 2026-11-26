@@ -6,6 +6,9 @@ std::string unit_status2str(UNIT_STATUS mode) {
 	if (mode == UNIT_WATCHING) {
 		return "UNIT_WATCHING";
 	}
+	else if (mode == UNIT_PREPARING_ATTACK) {
+		return "UNIT_PREPARING_ATTACK";
+	}
 	else if (mode == UNIT_ATTACKING) {
 		return "UNIT_ATTACKING";
 	}
@@ -29,6 +32,9 @@ std::string unit_status2str(UNIT_STATUS mode) {
 UNIT_STATUS str2unit_status(std::string s) {
 	if (s == "UNIT_WATCHING") {
 		return UNIT_WATCHING;
+	}
+	else if (s == "UNIT_PREPARING_ATTACK") {
+		return UNIT_PREPARING_ATTACK;
 	}
 	else if (s == "UNIT_ATTACKING") {
 		return UNIT_ATTACKING;

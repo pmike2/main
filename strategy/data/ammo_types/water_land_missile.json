@@ -1,6 +1,5 @@
 {
 	"damage" : 20.0,
-	"rate" : 20.0,
 	"velocity" : 0.3,
 	"max_distance" : 500.0,
 	"explosion_radius" : 20.0,

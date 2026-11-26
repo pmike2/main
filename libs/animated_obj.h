@@ -86,6 +86,7 @@ struct AnimatedObjAction {
 	std::string _name; // nom
 	std::vector<AnimatedObjFrame *> _frames; // frames
 	uint _loop_start_idx, _loop_end_idx; // indices des frames à looper
+	std::map<uint, std::string> _fois; // frames of interest (par ex quand est-ce que 'shoot' se passe)
 };
 
 
@@ -152,6 +153,8 @@ struct AnimatedObjInstance : public InstancePosRot {
 	uint _idx_frame; // idx frame courant
 	time_point _last_anim_t; // dernier temps d'animation
 	std::string _next_action; // prochaine action à effectuer
+	std::queue<std::string> _fois; // frames of interest
+	bool _visible;
 };
 
 

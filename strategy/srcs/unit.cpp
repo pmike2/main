@@ -24,7 +24,7 @@ Unit::Unit(Team * team, UnitType * type, pt_3d pos, Elevation * elevation, time_
 	AnimatedObjInstance(type->_model, pos, t, quat(1.0, 0.0, 0.0, 0.0), "watch"),
 	_team(team), _type(type), _paused(false), _elevation(elevation),
 	_life(type->_life_init), _hit_status(NO_HIT), _hit(0.0), _target(NULL), _hit_ammo(NULL),
-	_creation_t(t), _last_shooting_t(t)
+	_creation_t(t)//, _last_shooting_t(t)
 {
 	set_status(GMO_IDLE, UNIT_UNDER_CONSTRUCTION);
 }
@@ -93,7 +93,7 @@ void Unit::sync_animation() {
 
 	std::string current_anim_status = AnimatedObjInstance::get_action();
 	std::string anim_status = current_anim_status;
-	if (_gmo_status == GMO_MOVING) {
+	if (_gmo_status == GMO_MOVING || _unit_status == UNIT_PREPARING_ATTACK) {
 		anim_status = "move";
 	}
 	else {
@@ -179,6 +179,23 @@ void Unit::anim(time_point t) {
 			quat next_quat = quat_slerp(next_angle);
 			set_pos_rot(_position, next_quat);*/
 		}
+		else if (_unit_status == UNIT_PREPARING_ATTACK) {
+			if (_target->_unit_status == UNIT_DESTROYED || _target->_hit_status == FINAL_HIT) {
+				set_status(GMO_IDLE, UNIT_WATCHING);
+				_target = NULL;
+			}
+			else {
+				quat next_quat = quat_slerp(_target->_position - _position);
+				set_rot(next_quat);
+				//set_pos_rot(_position, next_quat);
+
+				number current_angle = angle();
+				number aligned = abs(cross2d(pt_2d(_target->_position - _position) / norm(_target->_position - _position), pt_2d(cos(current_angle), sin(current_angle))));
+				if (aligned < 0.01) {
+					set_status(GMO_IDLE, UNIT_ATTACKING);
+				}
+			}
+		}
 		else if (_unit_status == UNIT_ATTACKING) {
 			if (_target == NULL)  {
 				std::cerr << "Unit " << _id << " ATTACKING mais _target == NULL.\n";
@@ -190,15 +207,20 @@ void Unit::anim(time_point t) {
 				_target = NULL;
 			}
 			else {
-				quat next_quat = quat_slerp(_target->_position - _position);
-				set_pos_rot(_position, next_quat);
-
-				number current_angle = angle();
-				number aligned = abs(cross2d(pt_2d(_target->_position - _position) / norm(_target->_position - _position), pt_2d(cos(current_angle), sin(current_angle))));
-				auto d_shooting = std::chrono::duration_cast<std::chrono::milliseconds>(t - _last_shooting_t).count();
-				if (aligned < 0.01 && number(d_shooting) > _type->_ammo_type->_rate * 1000.0) {
+				// finalement on se base sur l'animation avec le frame of interest 'shoot' pour déclencher un tir
+				
+				/*auto d_shooting = std::chrono::duration_cast<std::chrono::milliseconds>(t - _last_shooting_t).count();
+				if (number(d_shooting) > _type->_ammo_type->_rate * 1000.0) {
 					_last_shooting_t = t;
 					set_status(GMO_IDLE, UNIT_SHOOTING);
+				}*/
+				
+				while (!_fois.empty()) {
+					std::string foi = _fois.front();
+					_fois.pop();
+					if (foi == "shoot") {
+						set_status(GMO_IDLE, UNIT_SHOOTING);
+					}
 				}
 			}
 		}

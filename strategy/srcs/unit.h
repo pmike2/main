@@ -52,7 +52,7 @@ struct Unit : public GridMovingObject, public AnimatedObjInstance {
 	UNIT_HIT_STATUS _hit_status;
 	bool _paused;
 	Elevation * _elevation;
-	time_point _last_shooting_t;
+	//time_point _last_shooting_t;
 	time_point _creation_t;
 	number _life;
 	number _hit;

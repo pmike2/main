@@ -57,7 +57,7 @@ TestObjAnim::TestObjAnim() {
 
 
 TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_system, time_point t) :
-	_gl_draw_manager(gl_draw_manager), _view_system(view_system), _paused(true)
+	_gl_draw_manager(gl_draw_manager), _view_system(view_system), _paused(false)
 {
 	//_gl_draw_manager->set_verbose(true);
 	
@@ -90,7 +90,7 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 	//_instances[0]->_current_action = "walk";
 
 
-	uint n_instances = 2000;
+	uint n_instances = 10000;
 	for (uint i=0; i<n_instances; ++i) {
 		//int j = rand_int(0, model_names.size() - 1);
 		//std::string model_name = model_names[j];
@@ -98,8 +98,6 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 		//std::string model_name = "perso";
 
 		//pt_3d pos(0.0);
-		//pt_3d pos = rand_pt_3d(pt_3d(-20.0), pt_3d(20.0));
-		//pt_3d pos = pt_3d(float(i) * 1.0, float(i) * 1.0, 0.0);
 		pt_3d pos = rand_pt_3d(-100.0, 100.0, -100.0, 100.0, 0.0, 0.0);
 
 		number angle = rand_number(0.0, M_PI * 2.0);
@@ -110,7 +108,9 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 		std::string action_name = get_model(model_name)->_actions[idx_action]->_name;
 		//std::string action_name = "walk";
 
-		_instances.push_back(new TestInstance(get_model(model_name), pos, t, angle, action_name));
+		TestInstance * instance = new TestInstance(get_model(model_name), pos, t, angle, action_name);
+		instance->_visible = true;
+		_instances.push_back(instance);
 	}
 
 	for (auto & model : _models) {
@@ -120,6 +120,13 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 
 	// à activer lors du debug, et à faire quand tout a été mis en place (textures notamment)
 	//_gl_draw_manager->validate();
+
+	//GLDrawContext * context = _gl_draw_manager->get_context("perso2");
+	//std::cout << *context << "\n";
+	/*std::cout << "buffer0:\n";
+	context->show_data(0);
+	std::cout << "buffer1:\n";
+	context->show_data(1);*/
 }
 
 
@@ -141,17 +148,11 @@ void TestObjAnim::add_model(fs json_path) {
 
 	GLDrawContext * context = _gl_draw_manager->get_context(model->_name);
 
-	// offsets textures
-	const uint offset_anim_buffer = 0;
-	const uint offset_anim_idx = 1;
-	const uint offset_diffuse_texture = 2;
-	const uint offset_normal_texture = 3;
-
-	_gl_draw_manager->add_texture_buffer(model->_name, "anim_buffer", GL_R32F, offset_anim_buffer, model->_buffer_texture_data_size * sizeof(float));
+	_gl_draw_manager->add_texture_buffer(model->_name, "anim_buffer", GL_R32F, model->_buffer_texture_data_size * sizeof(float));
 	_gl_draw_manager->set_texture_buffer_data(model->_name, "anim_buffer", model->_buffer_texture_data);
 	
 	_gl_draw_manager->add_texture(
-		context->_name, "anim_idx", GL_TEXTURE_2D, offset_anim_idx,
+		context->_name, "anim_idx", GL_TEXTURE_2D,
 			std::map<GLenum, int>{
 			{GL_TEXTURE_MIN_FILTER, GL_NEAREST}, {GL_TEXTURE_MAG_FILTER, GL_NEAREST},
 			{GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER}, {GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER}
@@ -167,7 +168,7 @@ void TestObjAnim::add_model(fs json_path) {
 	std::vector<fs> normal_textures = model->_obj_data->get_normal_textures();
 
 	_gl_draw_manager->add_texture(
-		context->_name, "diffuse_texture", GL_TEXTURE_2D_ARRAY, offset_diffuse_texture,
+		context->_name, "diffuse_texture", GL_TEXTURE_2D_ARRAY,
 			std::map<GLenum, int>{
 			{GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR}, {GL_TEXTURE_MAG_FILTER, GL_LINEAR},
 			{GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER}, {GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER}
@@ -177,7 +178,7 @@ void TestObjAnim::add_model(fs json_path) {
 	_gl_draw_manager->set_texture_data(context->_name, "diffuse_texture", diffuse_textures);
 
 	_gl_draw_manager->add_texture(
-		context->_name, "normal_texture", GL_TEXTURE_2D_ARRAY, offset_normal_texture,
+		context->_name, "normal_texture", GL_TEXTURE_2D_ARRAY,
 			std::map<GLenum, int>{
 			{GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR}, {GL_TEXTURE_MAG_FILTER, GL_LINEAR},
 			{GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER}, {GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER}
@@ -204,6 +205,15 @@ void TestObjAnim::anim(time_point t) {
 	if (_paused) {
 		return;
 	}
+
+	/*for (auto & instance : _instances) {
+		if (_view_system->intersects_aabb(instance->_bbox->_aabb)) {
+			instance->_visible = true;
+		}
+		else {
+			instance->_visible = false;
+		}
+	}*/
 
 	for (auto & instance : _instances) {
 		instance->anim_test(t);
@@ -236,7 +246,7 @@ void TestObjAnim::update_dynamic_buffer(AnimatedObjModel * model) {
 
 	context->_n_instances = 0;
 	for (auto & instance : _instances) {
-		if (instance->_model == model) {
+		if (instance->_model == model && instance->_visible) {
 			context->_n_instances++;
 		}
 	}
@@ -245,7 +255,7 @@ void TestObjAnim::update_dynamic_buffer(AnimatedObjModel * model) {
 	float * ptr = data;
 
 	for (auto & instance : _instances) {
-		if (instance->_model != model) {
+		if (instance->_model != model || !instance->_visible) {
 			continue;
 		}
 
@@ -266,7 +276,6 @@ void TestObjAnim::update_dynamic_buffer(AnimatedObjModel * model) {
 void TestObjAnim::draw() {
 	for (auto & model : _models) {
 		GLDrawContext * context = _gl_draw_manager->get_context(model->_name);
-
 		context->activate();
 		context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(_view_system->_world2clip)));
 		context->set_uniform("light_position", glm::value_ptr(LIGHT_POSITION));

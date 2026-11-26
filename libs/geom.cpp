@@ -296,5 +296,10 @@ pt_3d tangent(const pt_3d & p1, const pt_3d & p2, const pt_3d & p3, const pt_2d 
 	result.y = f * (delta_uv2.y * e1.y - delta_uv1.y * e2.y);
 	result.z = f * (delta_uv2.y * e1.z - delta_uv1.y * e2.z);
 
+	//if (glm::length(result) < 0.01) {
+	/*if (abs((delta_uv1.x * delta_uv2.y - delta_uv2.x * delta_uv1.y)) < 0.01) {
+		std::cout << glm_to_string(p1) << " ; " << glm_to_string(p2) << " ; " << glm_to_string(p3) << " ; " << glm_to_string(uv1) << " ; " << glm_to_string(uv2) << " ; " << glm_to_string(uv3) << "\n";
+	}*/
+
 	return glm::normalize(result);
 }

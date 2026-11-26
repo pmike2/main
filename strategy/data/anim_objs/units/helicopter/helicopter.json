@@ -1314,7 +1314,8 @@
             "start": 1,
             "end": 10,
             "loopstart": null,
-            "loopend": null
+            "loopend": null,
+            "fois": {}
         },
         "shoot": {
             "frames": [
@@ -10328,7 +10329,10 @@
             "start": 18,
             "end": 96,
             "loopstart": null,
-            "loopend": null
+            "loopend": null,
+            "fois": {
+                "shoot": 19
+            }
         },
         "watch": {
             "frames": [
@@ -19456,7 +19460,8 @@
             "start": 140,
             "end": 219,
             "loopstart": null,
-            "loopend": null
+            "loopend": null,
+            "fois": {}
         }
     },
     "rigid_objects": [

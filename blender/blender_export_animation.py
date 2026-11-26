@@ -48,6 +48,7 @@ def get_armature_matrix():
 def get_markers():
     """Lecture des markers."""
     markers = {}
+    fois = {}
     for marker in bpy.context.scene.timeline_markers:
         # nom du marker
         marker_name = marker.name
@@ -58,12 +59,29 @@ def get_markers():
         # attention : il faut nommer les marqueurs d'une action xxx_start / xxx_end / xxx_loopstart / xxx_loopend
         action = marker_name.split("_")[0]
         action_type = marker_name.split("_")[1]
+
+        if action == "foi":
+            fois[marker_frame] = action_type
+            continue
+
         assert action_type in (ACTION_TYPE_START, ACTION_TYPE_END, ACTION_TYPE_LOOPSTART, ACTION_TYPE_LOOPEND), f"action_type {action_type} non supporté"
 
         if action not in markers.keys():
             markers[action] = dict.fromkeys([ACTION_TYPE_START, ACTION_TYPE_END, ACTION_TYPE_LOOPSTART, ACTION_TYPE_LOOPEND])
+            markers[action]["fois"] = {}
 
         markers[action][action_type] = marker_frame
+    
+    # FOIs = Frames Of Interest
+    for foi_idx, foi_name in fois.items():
+        action_ok = None
+        for action, marker_dic in markers.items():
+            if marker_dic[ACTION_TYPE_START] <= foi_idx and marker_dic[ACTION_TYPE_END] >= foi_idx:
+                action_ok = action
+                break
+        if action_ok is None:
+            raise RuntimeError(f"Le FOI {foi_name} n'est pas situé au sein d'une action")
+        markers[action_ok]["fois"][foi_name] = foi_idx
 
     return markers
 
