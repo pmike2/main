@@ -156,8 +156,8 @@ void export_screen_to_ppm(std::string ppm_path, uint x, uint y, uint width, uint
 	FILE *f;
 	f= fopen(ppm_path.c_str(), "wb");
 	fprintf(f, "P3\n%d %d\n%d\n", width, height, 255);
-	for (int i=height- 1; i>=0; --i) {
-		for (int j=0; j<width; ++j) {
+	for (int i=int(height) - 1; i>=0; --i) {
+		for (int j=0; j<int(width); ++j) {
 			fprintf(f, "%d %d %d\n", pixels[3* (width* i+ j)+ 0], pixels[3* (width* i+ j)+ 1], pixels[3* (width* i+ j)+ 2]);
 		}
 	}

@@ -6,6 +6,7 @@
 #include <map>
 #include <utility>
 #include <filesystem>
+#include <queue>
 
 #include "json.hpp"
 

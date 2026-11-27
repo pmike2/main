@@ -51,7 +51,7 @@ Font::Font() {
 }
 
 
-Font::Font(GLDrawManager * gl_draw_manager, std::string font_path, uint font_size, ScreenGL * screengl) :
+Font::Font(GLDrawManager * gl_draw_manager, std::string font_path, uint font_size, number gl_width, number gl_height) :
 	_z(0.0), _gl_draw_manager(gl_draw_manager)
 {
 	FT_Library ft_lib;
@@ -123,7 +123,7 @@ Font::Font(GLDrawManager * gl_draw_manager, std::string font_path, uint font_siz
 	FT_Done_Face(face);
 	FT_Done_FreeType(ft_lib);
 
-	_camera2clip = glm::ortho(-screengl->_gl_width* 0.5, screengl->_gl_width* 0.5, -screengl->_gl_height* 0.5, screengl->_gl_height* 0.5);
+	_camera2clip = glm::ortho(-0.5f * float(gl_width), 0.5f * float(gl_width), -0.5f * float(gl_height), 0.5f * float(gl_height));
 }
 
 
@@ -169,11 +169,11 @@ void Font::set_text(std::vector<Text> & texts) {
 				{xpos+ w, ypos+ h, u, 0.0},
 				{xpos, ypos+ h, 0.0, 0.0},
 			};
-			for (int i=0; i<n_pts_per_char; ++i) {
-				for (int j=0; j<4; ++j) {
+			for (uint i=0; i<n_pts_per_char; ++i) {
+				for (uint j=0; j<4; ++j) {
 					data[idx * n_pts_per_char * n_attrs_per_pts + i * n_attrs_per_pts + j]= positions[i][j];
 				}
-				for (int k=0; k<4; ++k) {
+				for (uint k=0; k<4; ++k) {
 					data[idx * n_pts_per_char * n_attrs_per_pts + i * n_attrs_per_pts + 4 + k]= text._color[k];
 				}
 				data[idx * n_pts_per_char * n_attrs_per_pts + i * n_attrs_per_pts + 8]= float(ch._char);
@@ -247,11 +247,11 @@ void Font::set_text(std::vector<Text3D> & texts) {
 				{xpos+ w, ypos+ h, z, u, 0.0},
 				{xpos, ypos+ h, z, 0.0, 0.0},
 			};
-			for (int i=0; i<n_pts_per_char; ++i) {
-				for (int j=0; j<5; ++j) {
+			for (uint i=0; i<n_pts_per_char; ++i) {
+				for (uint j=0; j<5; ++j) {
 					data[idx * n_pts_per_char * n_attrs_per_pts + i * n_attrs_per_pts + j]= positions[i][j];
 				}
-				for (int k=0; k<4; ++k) {
+				for (uint k=0; k<4; ++k) {
 					data[idx * n_pts_per_char * n_attrs_per_pts+ i * n_attrs_per_pts + 5 + k]= text._color[k];
 				}
 				data[idx * n_pts_per_char * n_attrs_per_pts + i * n_attrs_per_pts + 9]= float(ch._char);

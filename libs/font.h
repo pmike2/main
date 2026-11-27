@@ -70,7 +70,7 @@ public:
 class Font {
 public:
 	Font();
-	Font(GLDrawManager * gl_draw_manager, std::string font_path, uint font_size, ScreenGL * screengl);
+	Font(GLDrawManager * gl_draw_manager, std::string font_path, uint font_size, number gl_width, number gl_height);
 	void set_text(std::vector<Text> & texts);
 	void set_text(Text & text);
 	void set_text(std::vector<Text3D> & texts);

@@ -448,7 +448,8 @@ void AnimatedObjModel::compute_buffer_texture_data() {
 					AnimatedObjTransform * transform = frame->get_transform(bone);
 					const float * mat_data = glm::value_ptr(glm::mat4(transform->_mat_final));
 
-					for (auto & face : object->_faces) {
+					//for (auto & face : object->_faces) {
+					for (uint i=0; i<object->_faces.size(); ++i) {
 						for (uint idx_pt=0; idx_pt<3; ++idx_pt) {
 							float * ptr = _buffer_texture_data + idx_buffer_texture;
 							std::memcpy(ptr, mat_data, 16 * sizeof(float));
@@ -466,7 +467,7 @@ void AnimatedObjModel::compute_buffer_texture_data() {
 							uint n_bones = o->_weights_per_vertex[face->_vertices_idx[idx_pt]].size();
 							if (n_bones > 0) {
 								m = mat_4d(0.0);
-								for (int i=0; i<4; ++i) {
+								for (uint i=0; i<4; ++i) {
 									if (i > n_bones - 1) {
 										break;
 									}

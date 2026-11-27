@@ -320,7 +320,10 @@ void InstancePosRot::set_pos_rot_scale(const pt_3d & position, const quat & rota
 	_position = position;
 	_rotation = rotation;
 	_scale = scale;
+
+	// cette ligne est mauvaise niveau perf
 	_model2world = glm::translate(_position) * mat4_cast(_rotation) * glm::scale(_scale);
+	
 	_bbox->set_model2world(_model2world);
 }
 

@@ -1,4 +1,6 @@
 
+#define GLM_FORCE_DEFAULT_ALIGNED_GENTYPES
+
 #include <iostream>
 
 #include <OpenGL/gl3.h>
@@ -19,11 +21,8 @@
 // dimensions écran
 const uint MAIN_WIN_WIDTH = 1280;
 const uint MAIN_WIN_HEIGHT = 1024;
-const number GL_WIDTH = 50.0;
-const number GL_HEIGHT = GL_WIDTH * (number)(MAIN_WIN_HEIGHT) / (number)(MAIN_WIN_WIDTH);
 
 
-ScreenGL * screengl;
 GLSDL * gl_sdl;
 InputState * input_state;
 ViewSystem * view_system;
@@ -101,9 +100,7 @@ void init() {
 	//std::cout << *gl_draw_manager << "\n";
 	gl_draw_manager->set_active("ground");
 
-	screengl = new ScreenGL(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, GL_WIDTH, GL_HEIGHT);
-	
-	view_system = new ViewSystem(screengl);
+	view_system = new ViewSystem(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT);
 	view_system->set(pt_3d(0.0, 0.0, 0.0), M_PI * 0.25, M_PI * 0.25, 20.0);
 
 	repere = new Repere(gl_draw_manager, view_system);
@@ -191,7 +188,6 @@ void clean() {
 	delete repere;
 	delete view_system;
 	delete input_state;
-	delete screengl;
 	delete gl_draw_manager;
 	delete fps_count;
 	delete gl_sdl;

@@ -57,7 +57,7 @@ TestObjAnim::TestObjAnim() {
 
 
 TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_system, time_point t) :
-	_gl_draw_manager(gl_draw_manager), _view_system(view_system), _paused(false)
+	_gl_draw_manager(gl_draw_manager), _view_system(view_system), _paused(false), _compt_anim(0)
 {
 	//_gl_draw_manager->set_verbose(true);
 	
@@ -90,6 +90,9 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 	//_instances[0]->_current_action = "walk";
 
 
+	uint capacity = 100;
+	_qtree = new QuadTree<TestInstance *>(capacity, new AABB_2D(pt_2d(-100.0), pt_2d(200.0)));
+
 	uint n_instances = 10000;
 	for (uint i=0; i<n_instances; ++i) {
 		//int j = rand_int(0, model_names.size() - 1);
@@ -111,6 +114,8 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 		TestInstance * instance = new TestInstance(get_model(model_name), pos, t, angle, action_name);
 		instance->_visible = true;
 		_instances.push_back(instance);
+
+		_qtree->insert(instance, instance->_bbox->_aabb->aabb2d());
 	}
 
 	for (auto & model : _models) {
@@ -127,6 +132,7 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 	context->show_data(0);
 	std::cout << "buffer1:\n";
 	context->show_data(1);*/
+
 }
 
 
@@ -206,6 +212,22 @@ void TestObjAnim::anim(time_point t) {
 		return;
 	}
 
+	if (_compt_anim % 100 == 0) {
+		_qtree->update();
+		_compt_anim = 0;
+	}
+	
+	for (auto & instance : _instances) {
+		instance->_visible = false;
+	}
+	std::vector<TestInstance *> instances;
+	auto f = [this](AABB_2D * aabb){ return _view_system->intersects_aabb_2d(aabb); };
+	_qtree->query(f, instances);
+	for (auto & instance : instances) {
+		instance->_visible = true;
+	}
+
+
 	/*for (auto & instance : _instances) {
 		if (_view_system->intersects_aabb(instance->_bbox->_aabb)) {
 			instance->_visible = true;
@@ -222,6 +244,8 @@ void TestObjAnim::anim(time_point t) {
 	for (auto & model : _models) {
 		update_dynamic_buffer(model);
 	}
+
+	_compt_anim++;
 }
 
 

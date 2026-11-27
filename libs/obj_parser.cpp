@@ -330,9 +330,7 @@ ObjData::ObjData(fs obj_path) :
 
 	_n_pts = 0;
 	for (auto & object : _objects) {
-		for (auto & face : object->_faces) {
-			_n_pts += 3;
-		}
+		_n_pts += object->_faces.size() * 3;
 	}
 
 	//update_data();

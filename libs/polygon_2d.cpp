@@ -206,7 +206,7 @@ void Polygon2D::update_inertia() {
 	// https://physics.stackexchange.com/questions/493736/moment-of-inertia-for-an-arbitrary-polygon
 	_inertia= 0.0;
 	if (_pts.size()> 2) {
-		for (int idx_pt=0; idx_pt<_pts.size()- 1; ++idx_pt) {
+		for (uint idx_pt=0; idx_pt<_pts.size()- 1; ++idx_pt) {
 			pt_2d pt1= _pts[idx_pt]- _centroid;
 			pt_2d pt2= _pts[idx_pt+ 1]- _centroid;
 			_inertia+= (pt1.x* pt2.y- pt2.x* pt1.y)* (

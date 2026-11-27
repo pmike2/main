@@ -81,16 +81,16 @@ bool is_ccw(const pt_2d & pt1, const pt_2d & pt2, const pt_2d & pt3) {
 // cf https://en.wikipedia.org/wiki/Curve_orientation
 bool is_ccw(const std::vector<pt_2d> & pts) {
 	number xmin= 1e6;
-	number ymin= 1e6;
+	//number ymin= 1e6;
 	int idx_min= 0;
-	for (int i=0; i<pts.size(); ++i) {
+	for (uint i=0; i<pts.size(); ++i) {
 		if (pts[i].x< xmin) {
 			xmin= pts[i].x;
-			ymin= pts[i].y;
+			//ymin= pts[i].y;
 			idx_min= i;
 		}
 		else if (pts[i].x== xmin) {
-			ymin= pts[i].y;
+			//ymin= pts[i].y;
 			idx_min= i;
 		}
 	}
@@ -99,7 +99,7 @@ bool is_ccw(const std::vector<pt_2d> & pts) {
 	if (idx_before== -1) {
 		idx_before= pts.size()- 1;
 	}
-	int idx_after= idx_min+ 1;
+	uint idx_after= idx_min+ 1;
 	if (idx_after== pts.size()) {
 		idx_after= 0;
 	}
@@ -441,7 +441,7 @@ bool is_pt_inside_poly(const pt_2d & pt, const Polygon2D * poly) {
 	}
 
 	// raycast ; cf https://stackoverflow.com/questions/217578/how-can-i-determine-whether-a-2d-point-is-within-a-polygon
-	int i, j, c= 0;
+	uint i, j, c = 0;
 	for (i=0, j=poly->_pts.size()- 1; i<poly->_pts.size(); j=i++) {
 		if ( 
 			((poly->_pts[i].y> pt.y)!= (poly->_pts[j].y> pt.y)) &&
@@ -683,7 +683,7 @@ number distance_poly_pt(const Polygon2D * poly, const pt_2d & pt, pt_2d * proj) 
 		pt_2d pt1= poly->_pts[i];
 		pt_2d pt2= poly->_pts[(i+ 1)% poly->_pts.size()];
 
-		bool x= distance_segment_pt(pt1, pt2, pt, &dist, &proj2);
+		distance_segment_pt(pt1, pt2, pt, &dist, &proj2);
 		if (dist< dist_min) {
 			dist_min= dist;
 			if (proj!= NULL) {
@@ -718,7 +718,7 @@ number distance_poly_segment(const Polygon2D * poly, const pt_2d & seg1, const p
 		pt_2d pt1= poly->_pts[i];
 		pt_2d pt2= poly->_pts[(i+ 1)% poly->_pts.size()];
 
-		bool x1= distance_segment_pt(pt1, pt2, seg1, &dist, &proj2);
+		distance_segment_pt(pt1, pt2, seg1, &dist, &proj2);
 		if (dist< dist_min) {
 			dist_min= dist;
 			if (proj!= NULL) {
@@ -727,7 +727,7 @@ number distance_poly_segment(const Polygon2D * poly, const pt_2d & seg1, const p
 			}
 		}
 
-		bool x2= distance_segment_pt(pt1, pt2, seg2, &dist, &proj2);
+		distance_segment_pt(pt1, pt2, seg2, &dist, &proj2);
 		if (dist< dist_min) {
 			dist_min= dist;
 			if (proj!= NULL) {
@@ -738,7 +738,7 @@ number distance_poly_segment(const Polygon2D * poly, const pt_2d & seg1, const p
 	}
 
 	for (uint i=0; i<poly->_pts.size(); ++i) {
-		bool x1= distance_segment_pt(seg1, seg2, poly->_pts[i], &dist, &proj2);
+		distance_segment_pt(seg1, seg2, poly->_pts[i], &dist, &proj2);
 		if (dist< dist_min) {
 			dist_min= dist;
 			if (proj!= NULL) {

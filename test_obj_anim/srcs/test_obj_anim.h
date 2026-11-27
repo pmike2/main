@@ -14,6 +14,7 @@
 #include "repere.h"
 #include "bbox.h"
 #include "typedefs.h"
+#include "quadtree.h"
 
 #include "animated_obj.h"
 
@@ -34,6 +35,7 @@ struct TestInstance : public AnimatedObjInstance {
 
 	number _angle;
 	pt_2d _direction;
+	bool _visible;
 };
 
 
@@ -58,6 +60,8 @@ struct TestObjAnim {
 	std::vector<AnimatedObjModel *> _models;
 	std::vector<TestInstance *> _instances;
 	bool _paused;
+	QuadTree<TestInstance *> * _qtree;
+	uint _compt_anim;
 };
 
 

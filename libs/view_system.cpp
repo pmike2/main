@@ -776,8 +776,6 @@ pt_3d ViewSystem::screen2world_depthbuffer(pt_2d gl_coords) {
 	number world_depth= depthbuffer2world(number(buffer_depth));
 	number lambda= world_depth / glm::dot(ray_world, _dir);
 	
-	pt_3d result = _eye + lambda * ray_world;
-
 	return _eye + lambda * ray_world;
 }
 
