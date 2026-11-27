@@ -3,6 +3,8 @@
 
 #include <iostream>
 
+#include <OpenGL/gl3.h>
+
 #define GLM_FORCE_RADIANS
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
@@ -16,7 +18,6 @@
 
 #include "input_state.h"
 #include "bbox.h"
-#include "gl_utils.h"
 #include "geom.h"
 #include "typedefs.h"
 
@@ -96,7 +97,7 @@ struct ViewSystemConstraints {
 class ViewSystem {
 public:
 	ViewSystem();
-	ViewSystem(ScreenGL * screengl);
+	ViewSystem(uint screen_width, uint screen_height);
 	~ViewSystem();
 	
 	bool mouse_button_down(InputState * input_state, time_point t);
@@ -167,7 +168,7 @@ public:
 
 	
 	// paramètres constants
-	ScreenGL * _screengl;
+	uint _screen_width, _screen_height;
 	number _frustum_near, _frustum_far, _frustum_halfsize;
 
 	// paramètres en entrée

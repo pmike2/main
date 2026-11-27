@@ -27,17 +27,22 @@ public:
 	AABB_2D(const AABB_2D & aabb);
 	AABB_2D(const std::vector<pt_2d> & pts);
 	~AABB_2D();
+	void set(pt_2d pos, pt_2d size);
+	void set_pos(pt_2d pos);
+	void set_size(pt_2d size);
 	pt_2d center();
 	AABB_2D * buffered(number size);
 	void buffer(number size);
 	void translate(pt_2d v);
 	void set_center(pt_2d pt);
+	void update();
 	std::vector<pt_2d> segments();
 	friend std::ostream & operator << (std::ostream & os, const AABB_2D & aabb);
 
 
 	pt_2d _pos;
 	pt_2d _size;
+	pt_2d _pts[4];
 };
 
 

@@ -10,7 +10,7 @@
 
 
 // -------------------------------------------------------------------------------------------
-ScreenGL::ScreenGL() {
+/*ScreenGL::ScreenGL() {
 
 }
 
@@ -28,7 +28,7 @@ ScreenGL::~ScreenGL() {
 
 
 void ScreenGL::screen2gl(uint i, uint j, number & x, number & y) {
-	x= ((number)(i) / (number)(_screen_width)- 0.5) * _gl_width;
+	x= ((number)(i) / (number)(_screen_width) - 0.5) * _gl_width;
 	y= (0.5 - (number)(j) / (number)(_screen_height)) * _gl_height;
 }
 
@@ -41,8 +41,8 @@ pt_2d ScreenGL::screen2gl(uint i, uint j) {
 
 
 void ScreenGL::gl2screen(number x, number y, uint & i, uint & j) {
-	i= (uint)((number)(_screen_width) * (x / _gl_width + 0.5));
-	j= (uint)((number)(_screen_width) * (y / _gl_height + 0.5));
+	i = (uint)((number)(_screen_width) * (x / _gl_width + 0.5));
+	j = (uint)((number)(_screen_width) * (y / _gl_height + 0.5));
 }
 
 
@@ -50,7 +50,7 @@ std::ostream & operator << (std::ostream & os, const ScreenGL & screengl) {
 	os << "screen_width = " << screengl._screen_width << " ; screen_height = " << screengl._screen_height;
 	os << " ; gl_width = " << screengl._gl_width << " ; gl_height = " << screengl._gl_height;
 	return os;
-}
+}*/
 
 
 // -------------------------------------------------------------------------------------------------

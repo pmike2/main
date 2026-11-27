@@ -13,18 +13,19 @@
 
 
 AABB_2D::AABB_2D() : _pos(pt_2d(0.0)), _size(pt_2d(0.0)) {
-
+	update();
 }
 
 
 AABB_2D::AABB_2D(pt_2d pos, pt_2d size) : _pos(pos), _size(size) {
-
+	update();
 }
 
 
 AABB_2D::AABB_2D(const AABB_2D & aabb) {
 	_pos= pt_2d(aabb._pos);
 	_size= pt_2d(aabb._size);
+	update();
 }
 
 
@@ -49,11 +50,31 @@ AABB_2D::AABB_2D(const std::vector<pt_2d> & pts) {
 
 	_pos = pos_min;
 	_size = pos_max - pos_min;
+	update();
 }
 
 
 AABB_2D::~AABB_2D() {
 
+}
+
+
+void AABB_2D::set(pt_2d pos, pt_2d size) {
+	_pos = pos;
+	_size = size;
+	update();
+}
+
+
+void AABB_2D::set_pos(pt_2d pos) {
+	_pos = pos;
+	update();
+}
+
+
+void AABB_2D::set_size(pt_2d size) {
+	_size = size;
+	update();
 }
 
 
@@ -70,25 +91,36 @@ AABB_2D * AABB_2D::buffered(number size) {
 void AABB_2D::buffer(number size) {
 	_pos -= pt_2d(size, size);
 	_size += 2.0 * pt_2d(size, size);
+	update();
 }
 
 
 void AABB_2D::translate(pt_2d v) {
 	_pos += v;
+	update();
 }
 
 
 void AABB_2D::set_center(pt_2d pt) {
 	_pos = pt - 0.5 * _size;
+	update();
+}
+
+
+void AABB_2D::update() {
+	_pts[0] = _pos;
+	_pts[1] = _pos + pt_2d(_size.x, 0.0);
+	_pts[2] = _pos + _size;
+	_pts[3] = _pos + pt_2d(0.0, _size.y);
 }
 
 
 std::vector<pt_2d> AABB_2D::segments() {
-	return std::vector<pt_2d>{
-		_pos, _pos + pt_2d(_size.x, 0.0), 
-		_pos + pt_2d(_size.x, 0.0), _pos + _size,
-		_pos + _size, _pos + pt_2d(0.0, _size.y),
-		_pos + pt_2d(0.0, _size.y), _pos
+	return std::vector<pt_2d> {
+		_pts[0], _pts[1],
+		_pts[1], _pts[2],
+		_pts[2], _pts[3],
+		_pts[3], _pts[0]
 	};
 }
 

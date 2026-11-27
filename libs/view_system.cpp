@@ -38,8 +38,8 @@ ViewSystem::ViewSystem() {
 }
 
 
-ViewSystem::ViewSystem(ScreenGL * screengl) :
-	_screengl(screengl),
+ViewSystem::ViewSystem(uint screen_width, uint screen_height) :
+	_screen_width(screen_width), _screen_height(screen_height),
 	_frustum_halfsize(FRUSTUM_HALFSIZE), _frustum_near(FRUSTUM_NEAR), _frustum_far(FRUSTUM_FAR),
 	_target(pt_3d(0.0, 0.0, 0.0)), _phi(0.0), _theta(0.0), _rho(1.0),
 	_target_constrained(false), _phi_constrained(false), _theta_constrained(false), _rho_constrained(false),
@@ -49,7 +49,7 @@ ViewSystem::ViewSystem(ScreenGL * screengl) :
 	_new_single_selection(false), _new_rect_selection(false),
 	_target_anim(false), _phi_anim(false), _theta_anim(false), _rho_anim(false)
 {
-	_camera2clip = glm::frustum(-_frustum_halfsize * _screengl->_screen_width / _screengl->_screen_height, _frustum_halfsize * _screengl->_screen_width / _screengl->_screen_height, -_frustum_halfsize, _frustum_halfsize, _frustum_near, _frustum_far);
+	_camera2clip = glm::frustum(-_frustum_halfsize * _screen_width / _screen_height, _frustum_halfsize * _screen_width / _screen_height, -_frustum_halfsize, _frustum_halfsize, _frustum_near, _frustum_far);
 
 	update();
 
@@ -364,8 +364,8 @@ void ViewSystem::update() {
 	_center_far = _eye+ _frustum_far * _dir;
 	_norm_near= _dir;
 	_norm_far= -_dir;
-	_norm_right= glm::cross(_up, glm::normalize(_center_near- _eye+ _right* _frustum_halfsize* number(_screengl->_screen_width)/ number(_screengl->_screen_height)));
-	_norm_left = glm::cross(glm::normalize(_center_near- _eye- _right* _frustum_halfsize* number(_screengl->_screen_width)/ number(_screengl->_screen_height)), _up);
+	_norm_right= glm::cross(_up, glm::normalize(_center_near- _eye+ _right* _frustum_halfsize* number(_screen_width)/ number(_screen_height)));
+	_norm_left = glm::cross(glm::normalize(_center_near- _eye- _right* _frustum_halfsize* number(_screen_width)/ number(_screen_height)), _up);
 	_norm_top= glm::cross(glm::normalize(_center_near- _eye+ _up* _frustum_halfsize), _right);
 	_norm_bottom= glm::cross(_right, glm::normalize(_center_near- _eye- _up* _frustum_halfsize));
 }
@@ -427,10 +427,10 @@ void ViewSystem::set_rho(number rho) {
 
 
 void ViewSystem::set_2d(number rho) {
-	_target= pt_3d(0.0);
-	_phi= -1.0 * M_PI_2;
-	_theta= 0.0;
-	_rho= rho;
+	_target = pt_3d(0.0);
+	_phi = -1.0 * M_PI_2;
+	_theta = 0.0;
+	_rho = rho;
 
 	update();
 }
@@ -562,7 +562,7 @@ void ViewSystem::set_constraints(ViewSystemConstraints * constraints) {
 
 
 pt_2d ViewSystem::get_target_direction(int screen_delta_x, int screen_delta_y) {
-	pt_2d v= screen2world(_screengl->_screen_width* 0.5- screen_delta_x, _screengl->_screen_height* 0.5- screen_delta_y, 0.0);
+	pt_2d v= screen2world(_screen_width* 0.5- screen_delta_x, _screen_height* 0.5- screen_delta_y, 0.0);
 	return v - pt_2d(_target);
 }
 
@@ -609,7 +609,7 @@ void ViewSystem::move_theta(int screen_delta_y) {
 
 number ViewSystem::get_delta_rho(int screen_delta_y) {
 	number sign = copysign(1.0, number(screen_delta_y));
-	pt_2d v= screen2world(_screengl->_screen_width* 0.5, _screengl->_screen_height* 0.5- screen_delta_y, 0.0);
+	pt_2d v= screen2world(_screen_width* 0.5, _screen_height* 0.5- screen_delta_y, 0.0);
 	return sign * glm::length(v - pt_2d(_target));
 }
 
@@ -772,7 +772,7 @@ pt_3d ViewSystem::screen2world_depthbuffer(pt_2d gl_coords) {
 	glm::uvec2 screen_coords= gl2screen(gl_coords);
 	float buffer_depth;
 	// attention au height- y
-	glReadPixels(screen_coords.x, _screengl->_screen_height- screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
+	glReadPixels(screen_coords.x, _screen_height- screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
 	number world_depth= depthbuffer2world(number(buffer_depth));
 	number lambda= world_depth / glm::dot(ray_world, _dir);
 	
@@ -789,15 +789,15 @@ pt_3d ViewSystem::screen2world_depthbuffer(uint x, uint y) {
 
 pt_2d ViewSystem::screen2gl(uint x, uint y) {
 	// les coords OpenGL sont [-1, 1] x [-1, 1]
-	number x_gl= 2.0* (number)(x)/ (number)(_screengl->_screen_width)- 1.0;
-	number y_gl= 1.0- 2.0* (number)(y)/ (number)(_screengl->_screen_height);
+	number x_gl= 2.0* (number)(x)/ (number)(_screen_width)- 1.0;
+	number y_gl= 1.0- 2.0* (number)(y)/ (number)(_screen_height);
 	return pt_2d(x_gl, y_gl);
 }
 
 
 glm::uvec2 ViewSystem::gl2screen(pt_2d gl_coords) {
-	uint x= (uint)((gl_coords.x+ 1.0)* (number)(_screengl->_screen_width)* 0.5);
-	uint y= (uint)((1.0- gl_coords.y)* (number)(_screengl->_screen_height)* 0.5);
+	uint x= (uint)((gl_coords.x+ 1.0)* (number)(_screen_width)* 0.5);
+	uint y= (uint)((1.0- gl_coords.y)* (number)(_screen_height)* 0.5);
 	return pt_2d(x, y);
 }
 
@@ -840,7 +840,7 @@ bool ViewSystem::intersects_aabb(AABB * aabb, bool selection) {
 bool ViewSystem::intersects_aabb(AABB * aabb, const mat_4d & model2world_matrix, bool selection) {
 	std::vector<pt_3d> pts;
 	for (uint i=0; i<8; ++i) {
-		pts.push_back(pt_3d(model2world_matrix* pt_4d(pt_3d(aabb->_pts[i]), 1.0)));
+		pts.push_back(pt_3d(model2world_matrix * pt_4d(pt_3d(aabb->_pts[i]), 1.0)));
 	}
 
 	return intersects_pts(pts, selection);
@@ -848,16 +848,21 @@ bool ViewSystem::intersects_aabb(AABB * aabb, const mat_4d & model2world_matrix,
 
 
 bool ViewSystem::intersects_aabb_2d(AABB_2D * aabb_2d, bool selection) {
-	AABB * aabb = new AABB(aabb_2d);
+	/*AABB * aabb = new AABB(aabb_2d);
 	bool result = intersects_aabb(aabb, selection);
 	delete aabb;
-	return result;
+	return result;*/
+	std::vector<pt_3d> pts;
+	for (uint i=0; i<4; ++i) {
+		pts.push_back(pt_3d(aabb_2d->_pts[i], 0.0));
+	}
+	return intersects_pts(pts, selection);
 }
 
 
 bool ViewSystem::intersects_pts(std::vector<pt_3d> pts, bool selection) {
-	pt_3d * add = pts.data();
-	return intersects_pts(add, pts.size(), selection);
+	pt_3d * pts_data = pts.data();
+	return intersects_pts(pts_data, pts.size(), selection);
 }
 
 
@@ -933,7 +938,7 @@ bool ViewSystem::pt_2d_intersects_aabb(pt_2d pt, AABB * aabb, bool check_depth) 
 	glm::uvec2 screen_coords = gl2screen(pt);
 	float buffer_depth;
 	// attention au height - y
-	glReadPixels(screen_coords.x, _screengl->_screen_height - screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
+	glReadPixels(screen_coords.x, _screen_height - screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
 	number world_depth = depthbuffer2world(number(buffer_depth));
 	if (abs(abs(world_depth) - t_hit) < 40.0) {
 		return true;
@@ -958,7 +963,7 @@ bool ViewSystem::single_selection_intersects_aabb(AABB * aabb, bool check_depth)
 	glm::uvec2 screen_coords= gl2screen(_rect_select->_gl_origin);
 	float buffer_depth;
 	// attention au height- y
-	glReadPixels(screen_coords.x, _screengl->_screen_height- screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
+	glReadPixels(screen_coords.x, _screen_height- screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
 	number world_depth= depthbuffer2world(number(buffer_depth));
 	if (abs(abs(world_depth)- t_hit)< 40.0) {
 		return true;
@@ -991,7 +996,7 @@ bool ViewSystem::rect_selection_intersects_bbox(BBox * bbox, bool check_depth) {
 	glm::uvec2 screen_coords = gl2screen(pt_2d(v.x / v.w, v.y / v.w));
 	float buffer_depth;
 	// attention au height- y
-	glReadPixels(screen_coords.x, _screengl->_screen_height - screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
+	glReadPixels(screen_coords.x, _screen_height - screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
 	number world_depth = depthbuffer2world(number(buffer_depth));
 	number t_hit = glm::distance(center, _eye);
 	if (abs(abs(world_depth) - t_hit)< 40.0) {

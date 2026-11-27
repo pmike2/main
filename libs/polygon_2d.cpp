@@ -40,8 +40,7 @@ void Polygon2D::clear() {
 	_area = 0.0;
 	_centroid = pt_2d(0.0);
 	_radius = 0.0;
-	_aabb->_pos = pt_2d(0.0);
-	_aabb->_size = pt_2d(0.0);
+	_aabb->set(pt_2d(0.0), pt_2d(0.0));
 	_triangles_idx.clear();
 	_inertia = 0.0;
 }
