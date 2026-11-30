@@ -14,7 +14,8 @@
 #include "repere.h"
 #include "bbox.h"
 #include "typedefs.h"
-#include "quadtree.h"
+//#include "quadtree.h"
+#include "scene_manager.h"
 
 #include "animated_obj.h"
 
@@ -24,8 +25,11 @@ const glm::vec3 LIGHT_COLOR(1.0f);
 
 const uint TEXTURE_SIZE = 512;
 
+const pt_2d PT_MIN(-100.0);
+const pt_2d PT_MAX(100.0);
 
-struct TestInstance : public AnimatedObjInstance {
+
+struct TestInstance : public AnimatedObjInstance, public SceneObject {
 	TestInstance();
 	TestInstance(AnimatedObjModel * model, pt_3d pos, time_point t, number angle, std::string action_name = "");
 	~TestInstance();
@@ -35,7 +39,7 @@ struct TestInstance : public AnimatedObjInstance {
 
 	number _angle;
 	pt_2d _direction;
-	bool _visible;
+	number _velocity;
 };
 
 
@@ -57,11 +61,10 @@ struct TestObjAnim {
 	
 	GLDrawManager * _gl_draw_manager;
 	ViewSystem * _view_system;
+	SceneManager * _scene_manager;
 	std::vector<AnimatedObjModel *> _models;
 	std::vector<TestInstance *> _instances;
 	bool _paused;
-	QuadTree<TestInstance *> * _qtree;
-	uint _compt_anim;
 };
 
 

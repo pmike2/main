@@ -99,6 +99,7 @@ void init() {
 	gl_draw_manager = new GLDrawManager("../data/draw_context.json");
 	//std::cout << *gl_draw_manager << "\n";
 	gl_draw_manager->set_active("ground");
+	gl_draw_manager->set_active("repere");
 
 	view_system = new ViewSystem(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT);
 	view_system->set(pt_3d(0.0, 0.0, 0.0), M_PI * 0.25, M_PI * 0.25, 20.0);

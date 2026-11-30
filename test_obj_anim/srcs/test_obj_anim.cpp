@@ -7,8 +7,11 @@ TestInstance::TestInstance() {
 
 
 TestInstance::TestInstance(AnimatedObjModel * model, pt_3d pos, time_point t, number angle, std::string action_name) :
-	AnimatedObjInstance(model, pos, t, quat(1.0, 0.0, 0.0, 0.0), action_name)
+	AnimatedObjInstance(model, pos, t, quat(1.0, 0.0, 0.0, 0.0), action_name),
+	SceneObject(),
+	_velocity(0.02)
 {
+	_aabb = _bbox->_aabb->aabb2d();
 	set_angle(angle);
 }
 
@@ -44,8 +47,15 @@ void TestInstance::anim_test(time_point t) {
 	anim(t);
 
 	if (_model->_actions[_idx_action]->_name == "walk") {
-		set_pos(_position + 0.02 * pt_3d(_direction.x, _direction.y, 0.0));
+		set_pos(_position + _velocity * pt_3d(_direction.x, _direction.y, 0.0));
+		if (_position.x < PT_MIN.x || _position.x > PT_MAX.x || _position.y < PT_MIN.y || _position.y > PT_MAX.y) {
+			set_pos(pt_3d(0.0));
+		}
 	}
+
+	AABB_2D * aabb = _bbox->_aabb->aabb2d();
+	_aabb->set_pos(aabb->_pos);
+	delete aabb;
 }
 
 
@@ -57,7 +67,7 @@ TestObjAnim::TestObjAnim() {
 
 
 TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_system, time_point t) :
-	_gl_draw_manager(gl_draw_manager), _view_system(view_system), _paused(false), _compt_anim(0)
+	_gl_draw_manager(gl_draw_manager), _view_system(view_system), _paused(false)
 {
 	//_gl_draw_manager->set_verbose(true);
 	
@@ -90,10 +100,10 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 	//_instances[0]->_current_action = "walk";
 
 
-	uint capacity = 100;
-	_qtree = new QuadTree<TestInstance *>(capacity, new AABB_2D(pt_2d(-100.0), pt_2d(200.0)));
+	_scene_manager = new SceneManager(_view_system, new AABB_2D(PT_MIN - pt_2d(10.0), PT_MAX - PT_MIN + pt_2d(10.0)));
+	_scene_manager->_eye_dist_max = 2000.0;
 
-	uint n_instances = 10000;
+	uint n_instances = 80000;
 	for (uint i=0; i<n_instances; ++i) {
 		//int j = rand_int(0, model_names.size() - 1);
 		//std::string model_name = model_names[j];
@@ -101,7 +111,7 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 		//std::string model_name = "perso";
 
 		//pt_3d pos(0.0);
-		pt_3d pos = rand_pt_3d(-100.0, 100.0, -100.0, 100.0, 0.0, 0.0);
+		pt_3d pos = rand_pt_3d(PT_MIN.x, PT_MAX.x, PT_MIN.y, PT_MAX.y, 0.0, 0.0);
 
 		number angle = rand_number(0.0, M_PI * 2.0);
 		//number angle = 0.0;
@@ -112,10 +122,9 @@ TestObjAnim::TestObjAnim(GLDrawManager * gl_draw_manager, ViewSystem * view_syst
 		//std::string action_name = "walk";
 
 		TestInstance * instance = new TestInstance(get_model(model_name), pos, t, angle, action_name);
-		instance->_visible = true;
 		_instances.push_back(instance);
 
-		_qtree->insert(instance, instance->_bbox->_aabb->aabb2d());
+		_scene_manager->add_object(instance);
 	}
 
 	for (auto & model : _models) {
@@ -212,21 +221,9 @@ void TestObjAnim::anim(time_point t) {
 		return;
 	}
 
-	if (_compt_anim % 100 == 0) {
-		_qtree->update();
-		_compt_anim = 0;
-	}
-	
-	for (auto & instance : _instances) {
-		instance->_visible = false;
-	}
-	std::vector<TestInstance *> instances;
-	auto f = [this](AABB_2D * aabb){ return _view_system->intersects_aabb_2d(aabb); };
-	_qtree->query(f, instances);
-	for (auto & instance : instances) {
-		instance->_visible = true;
-	}
+	// J'aurais aimé que scene_manager avec le quadtree soit plus rapide que la boucle ci-dessous mais en fait c'est pareil...
 
+	_scene_manager->anim();
 
 	/*for (auto & instance : _instances) {
 		if (_view_system->intersects_aabb(instance->_bbox->_aabb)) {
@@ -244,8 +241,6 @@ void TestObjAnim::anim(time_point t) {
 	for (auto & model : _models) {
 		update_dynamic_buffer(model);
 	}
-
-	_compt_anim++;
 }
 
 
@@ -326,6 +321,29 @@ bool TestObjAnim::key_down(InputState * input_state, SDL_Keycode key, time_point
 			}
 		}
 		return true;
+	}
+
+	if (key == SDLK_z) {
+		for (auto & instance : _instances) {
+			instance->_velocity = 0.2;
+			instance->set_next_action("walk");
+		}
+		return true;
+	}
+
+	if (key == SDLK_e) {
+		for (auto & instance : _instances) {
+			if (instance->_visible) {
+				std::cout << *instance->_aabb << "\n";
+				if (!_view_system->intersects_aabb_2d(instance->_aabb)) {
+					std::cout << "what\n";
+				}
+				for (uint i=0; i<4; ++i) {
+					std::cout << glm_to_string(instance->_aabb->_pts[i]) << "\n";
+				}
+				break;
+			}
+		}
 	}
 
 	if (key == SDLK_SPACE) {

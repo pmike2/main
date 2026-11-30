@@ -155,7 +155,6 @@ struct AnimatedObjInstance : public InstancePosRot {
 	time_point _last_anim_t; // dernier temps d'animation
 	std::string _next_action; // prochaine action à effectuer
 	std::queue<std::string> _fois; // frames of interest
-	bool _visible;
 };
 
 

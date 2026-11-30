@@ -20,11 +20,11 @@ struct Data {
 void test_aabb() {
 	AABB_2D * aabb = new AABB_2D(pt_2d(0.0), pt_2d(10.0));
 	// il faut ajuster cette valeur pour avoir la meilleure perfo
-	uint capacity = 1000;
+	uint capacity = 10000;
 	QuadTree<std::string> * qtree = new QuadTree<std::string>(capacity, aabb);
 
 	std::vector<Data> data;
-	const uint N = 1000000;
+	const uint N = 10000000;
 	for (uint i=0; i<N; ++i) {
 		data.push_back(Data{"bob_" + std::to_string(i), new AABB_2D(rand_pt_2d(pt_2d(0.0), pt_2d(10.0)), pt_2d(0.1))});
 	}
@@ -41,9 +41,8 @@ void test_aabb() {
 
 	std::vector<std::string> result;
 	auto start1 = std::chrono::high_resolution_clock::now();
-	// c'est + rapide de passer directement par la AABB plutot que par la lambda function
-	qtree->query(aabb_test, result);
-	//qtree->query(f, result);
+	//qtree->query(aabb_test, result);
+	qtree->query(f, result);
 	auto stop1 = std::chrono::high_resolution_clock::now();
 	auto duration1 = std::chrono::duration_cast<std::chrono::milliseconds>(stop1 - start1);
 	std::cout << "durée quadtree = " << duration1.count() << " ms\n";
@@ -198,9 +197,9 @@ void test_anim() {
 
 
 int main() {
-	//test_aabb();
+	test_aabb();
 	//test_view_system();
-	test_anim();
+	//test_anim();
 
 	return 0;
 }

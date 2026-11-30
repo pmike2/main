@@ -4,10 +4,14 @@
 #include <vector>
 #include <array>
 #include <functional>
+#include <algorithm>
 
 #include "typedefs.h"
 #include "bbox_2d.h"
 #include "geom_2d.h"
+
+
+typedef std::function<bool (AABB_2D *)> qtree_intersection_function_type;
 
 
 template <class T>
@@ -16,14 +20,11 @@ struct QuadTree;
 
 template <class T>
 struct QuadTreeEntry {
-	AABB_2D *  _aabb;
+	AABB_2D * _aabb;
 	T _item;
 	QuadTree<T> * _tree; // inutilisé pour l'instant mais pourra être utile pour les tests de collision ?
 	bool _remove;
 };
-
-
-typedef std::function<bool (AABB_2D *)> inter_function_type;
 
 
 template <class T>
@@ -33,8 +34,9 @@ struct QuadTree {
 	~QuadTree();
 	void subdivide();
 	bool insert(T data, AABB_2D * data_aabb);
+	bool remove(T data);
 	void query(AABB_2D * aabb, std::vector<T> & out);
-	void query(inter_function_type f, std::vector<T> & out);
+	void query(const qtree_intersection_function_type & f, std::vector<T> & out);
 	void update();
 
 
@@ -47,6 +49,7 @@ struct QuadTree {
 };
 
 
+// -----------------------------------------------------------------------------------------------------
 template <class T>
 QuadTree<T>::QuadTree(){
 
@@ -63,7 +66,11 @@ QuadTree<T>::QuadTree(uint capacity, AABB_2D * aabb, QuadTree<T> * parent) : _ca
 
 template <class T>
 QuadTree<T>::~QuadTree(){
-	
+	for (auto & child : _children) {
+		delete child;
+	}
+	delete _aabb;
+	_data.clear();
 }
 
 
@@ -88,6 +95,9 @@ void QuadTree<T>::subdivide() {
 template <class T>
 bool QuadTree<T>::insert(T data, AABB_2D * data_aabb) {
 	if (!aabb2d_intersects_aabb2d(_aabb, data_aabb)) {
+		if (_parent == NULL) {
+			std::cerr << "QuadTree::insert : " << data << " avec AABB " << *data_aabb << " n'intersecte pas " << *_aabb << "\n";
+		}
 		return false;
 	}
 
@@ -107,6 +117,35 @@ bool QuadTree<T>::insert(T data, AABB_2D * data_aabb) {
 	}
 
 	// ne devrait pas arriver
+	return false;
+}
+
+
+template <class T>
+bool QuadTree<T>::remove(T data) {
+	// il faut mettre le mot-clef typename ici
+	// https://stackoverflow.com/questions/5192874/question-about-vector-iterator-in-template-functions
+	typename std::vector<QuadTreeEntry<T>>::iterator position = std::find_if(_data.begin(), _data.end(), [&](const auto x) {
+		if (x._item == data) {
+			return true;
+		}
+		return false;
+	});
+	if (position != _data.end()) {
+		_data.erase(position);
+		return true;
+	}
+
+	for (auto & child : _children) {
+		if (child->remove(data)) {
+			return true;
+		}
+	}
+
+	// data ne faisait pas partie de _data
+	if (_parent == NULL) {
+		std::cerr << "QuadTree::remove : " << data << " not found\n";
+	}
 	return false;
 }
 
@@ -132,7 +171,7 @@ void QuadTree<T>::query(AABB_2D * aabb, std::vector<T> & out) {
 
 
 template <class T>
-void QuadTree<T>::query(inter_function_type f, std::vector<T> & out) {
+void QuadTree<T>::query(const qtree_intersection_function_type & f, std::vector<T> & out) {
 	if (!f(_aabb)) {
 		return;
 	}
