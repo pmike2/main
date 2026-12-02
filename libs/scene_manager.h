@@ -19,7 +19,7 @@ struct SceneObject {
 
 
 	bool _visible;
-	AABB_2D * _aabb;
+	AABB_2D * _aabb_scene;
 	bool _moved; // inutilisé pour l'instant ; indique si l'objet a bougé, pourrait permettre d'éviter certains test si en + caméra ne bouge pas
 	number _eye_dist;
 };

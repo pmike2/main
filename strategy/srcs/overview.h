@@ -24,11 +24,9 @@ struct OverView {
 
 	GLDrawManager * _gl_draw_manager;
 	ViewSystem * _view_system;
-	ScreenGL * _screengl;
 	uint _tex_width, _tex_height;
 	GLuint _framebuffer;
 	AABB_2D * _aabb;
-	//mat_4d _camera2clip;
 };
 
 

@@ -7,6 +7,8 @@
 #include <OpenGL/gl3.h>
 #include <glm/glm.hpp>
 
+#include "view_system.h"
+#include "scene_manager.h"
 #include "gl_utils.h"
 #include "input_state.h"
 #include "font.h"
@@ -130,6 +132,7 @@ public:
 	GLDrawManager * _gl_draw_manager;
 	Font * _font;
 	ViewSystem * _view_system;
+	SceneManager * _scene_manager;
 	Repere * _repere;
 	GLIHM * _ihm;
 	Map * _map;

@@ -10,7 +10,7 @@
 
 
 // -------------------------------------------------------------------------------------------
-/*ScreenGL::ScreenGL() {
+ScreenGL::ScreenGL() {
 
 }
 
@@ -50,7 +50,7 @@ std::ostream & operator << (std::ostream & os, const ScreenGL & screengl) {
 	os << "screen_width = " << screengl._screen_width << " ; screen_height = " << screengl._screen_height;
 	os << " ; gl_width = " << screengl._gl_width << " ; gl_height = " << screengl._gl_height;
 	return os;
-}*/
+}
 
 
 // -------------------------------------------------------------------------------------------------

@@ -84,12 +84,15 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	}
 	_gl_draw_manager = new GLDrawManager("../data/draw_context.json");
 
-	_view_system = new ViewSystem(screengl);
+	_view_system = new ViewSystem(screengl->_screen_width, screengl->_screen_height);
 	_view_system->set(pt_3d(10.0, 10.0, 0.0), M_PI * 0.25, M_PI * 0.25, 70.0);
 	//_view_system->set_2d(30.0);
 	_view_system->constraint_theta(M_PI * 0.1, M_PI * 0.4);
 	_view_system->constraint_rho(30.0, 300.0);
 	_view_system->constraint_target(MAP_ORIGIN, MAP_ORIGIN + MAP_SIZE);
+
+	_scene_manager = new SceneManager(_view_system, new AABB_2D(MAP_ORIGIN - pt_2d(10.0), MAP_SIZE + pt_2d(10.0)));
+	_scene_manager->_eye_dist_max = 2000.0;
 
 	_repere = new Repere(_gl_draw_manager, _view_system);
 
@@ -101,7 +104,7 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	}
 	_map = new Map(
 		"../data/unit_types", "../data/ammo_types", "../data/elements", "../data/explosions", "../data/barrier_types",
-		MAP_ORIGIN, MAP_SIZE, PATH_RESOLUTION, ELEVATION_RESOLUTION, FOW_TEXTURE_SIZE, t
+		MAP_ORIGIN, MAP_SIZE, PATH_RESOLUTION, ELEVATION_RESOLUTION, FOW_TEXTURE_SIZE, t, _scene_manager
 	);
 
 	if (verbose) {
@@ -121,10 +124,10 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 		std::cout << "general setup\n";
 	}
 
-	_font = new Font(_gl_draw_manager, "../../fonts/Silom.ttf", 48, _view_system->_screengl);
+	_font = new Font(_gl_draw_manager, "../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
 
-	_ihm = new GLIHM(_gl_draw_manager, _view_system->_screengl, "../data/ihm.json");
+	_ihm = new GLIHM(_gl_draw_manager, screengl, "../data/ihm.json");
 
 	add_fow();
 	add_biomes();
@@ -514,7 +517,7 @@ void Strategy::draw_select() {
 	// pour que l'affichage du rectangle de sélection se fassent par dessus le reste
 	context->set_uniform("z", -1.0f);
 	context->set_uniform("thickness", 7.0f);
-	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screengl->_screen_width), float(_view_system->_screengl->_screen_height))));
+	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screen_width), float(_view_system->_screen_height))));
 	context->draw();
 	context->deactivate();
 }
@@ -536,7 +539,7 @@ void Strategy::draw_dash(std::string context_name, number dash_size, number gap_
 	context->set_uniform("dash_size", float(dash_size));
 	context->set_uniform("gap_size", float(gap_size));
 	context->set_uniform("thickness", float(thickness));
-	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screengl->_screen_width), float(_view_system->_screengl->_screen_height))));
+	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screen_width), float(_view_system->_screen_height))));
 	context->draw();
 	context->deactivate();
 
@@ -826,7 +829,7 @@ void Strategy::draw() {
 	_overview->end_draw_in_texture();
 
 	// -----------------------------
-	glViewport(0, 0, _view_system->_screengl->_screen_width, _view_system->_screengl->_screen_height);
+	glViewport(0, 0, _view_system->_screen_width, _view_system->_screen_height);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	_repere->draw();
@@ -901,6 +904,8 @@ void Strategy::anim(time_point t) {
 		std::cout << "anim : map\n";
 	}
 	_map->anim(t, _config->_fow_active);
+
+	_scene_manager->anim();
 
 	if (verbose) {
 		std::cout << "anim : updates\n";
@@ -1242,7 +1247,7 @@ void Strategy::update_bbox() {
 			}
 			
 			// AABB 2D
-			std::vector<pt_2d> aabb_segs = unit->_aabb->segments();
+			std::vector<pt_2d> aabb_segs = unit->_aabb_gmo->segments();
 			glm::vec4 aabb_color(0.0, 0.0, 1.0, 1.0);
 			for (uint i=0; i<aabb_segs.size(); ++i) {
 				ptr[0] = float(aabb_segs[i].x);
@@ -1861,7 +1866,7 @@ void Strategy::update_unit_matrices(UnitType * unit_type) {
 	context->_n_instances = 0;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_type == unit_type && unit->_unit_status != UNIT_INACTIVE) {
+			if (unit->_type == unit_type && unit->_unit_status != UNIT_INACTIVE && unit->_visible) {
 				context->_n_instances++;
 			}
 		}
@@ -1879,7 +1884,7 @@ void Strategy::update_unit_matrices(UnitType * unit_type) {
 	float * ptr = data;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_type == unit_type && unit->_unit_status != UNIT_INACTIVE) {
+			if (unit->_type == unit_type && unit->_unit_status != UNIT_INACTIVE && unit->_visible) {
 				float unit_alpha = 1.0f;
 				if (unit->_unit_status == UNIT_UNDER_CONSTRUCTION) {
 					unit_alpha = 0.3f;
@@ -1913,7 +1918,7 @@ void Strategy::update_unit_life() {
 	context->_n_pts = 0;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_unit_status != UNIT_DESTROYED && unit->_hit_status != FINAL_HIT && unit->_unit_status != UNIT_INACTIVE) {
+			if (unit->_unit_status != UNIT_DESTROYED && unit->_hit_status != FINAL_HIT && unit->_unit_status != UNIT_INACTIVE && unit->_visible) {
 				context->_n_pts += 12;
 			}
 		}
@@ -1932,7 +1937,7 @@ void Strategy::update_unit_life() {
 	float * ptr = data;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_unit_status == UNIT_DESTROYED || unit->_hit_status == FINAL_HIT || unit->_unit_status == UNIT_INACTIVE) {
+			if (unit->_unit_status == UNIT_DESTROYED || unit->_hit_status == FINAL_HIT || unit->_unit_status == UNIT_INACTIVE && unit->_visible) {
 				continue;
 			}
 

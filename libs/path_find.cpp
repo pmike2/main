@@ -46,13 +46,12 @@ GridMovingObject::GridMovingObject() {
 GridMovingObject::GridMovingObject(GridMovingObjectType * type, pt_2d pos, pt_2d size) :
 	_gmo_type(type), _idx_path(0), _gmo_status(GMO_IDLE)
 {
-	//_aabb = new AABB_2D(pos, size);
-	_aabb = new AABB_2D(pos - 0.5 * size, size);
+	_aabb_gmo = new AABB_2D(pos - 0.5 * size, size);
 }
 
 
 GridMovingObject::~GridMovingObject() {
-	delete _aabb;
+	delete _aabb_gmo;
 }
 
 
@@ -203,7 +202,7 @@ void PathFinder::path_find(PathFinderInput * input) {
 
 	GridMovingObject * gmo = input->_gmo;
 	uint goal = input->_goal;
-	uint start = pt2closest_id(gmo->_aabb->center());
+	uint start = pt2closest_id(gmo->_aabb_gmo->center());
 
 	if (verbose) {
 		std::cout << "path_find : id = " << gmo->_id << " ; start = " << start << " ; goal = " << goal << "\n";
@@ -324,14 +323,14 @@ GridMovingObject * PathFinder::get_gmo(uint id) {
 void PathFinder::init_gmo(GridMovingObject * gmo) {
 	gmo->_id = _next_gmo_id++;
 	// en pratique on ne fait que des AABB carrés ?
-	gmo->_n_grid_size = std::max(uint(gmo->_aabb->_size.x / _resolution.x), uint(gmo->_aabb->_size.y / _resolution.y));
+	gmo->_n_grid_size = std::max(uint(gmo->_aabb_gmo->_size.x / _resolution.x), uint(gmo->_aabb_gmo->_size.y / _resolution.y));
 	add_gmo_grid(gmo);
 	stop_gmo(gmo);
 }
 
 
 void PathFinder::add_gmo_grid(GridMovingObject * gmo) {
-	std::vector<uint> vertices = vertices_in_aabb(gmo->_aabb);
+	std::vector<uint> vertices = vertices_in_aabb(gmo->_aabb_gmo);
 	for (auto & v : vertices) {
 		PathFinderVertexData * vertex_data = get_vertex_data(v);
 		if (vertex_data->_gmo == NULL) {
@@ -636,9 +635,9 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 		if (gmo->_gmo_status == GMO_MOVING) {
 			pt_2d next = id2pt_2d(gmo->_path[gmo->_idx_path + 1]);
 
-			if (glm::distance(gmo->_aabb->center(), next) <= 0.5 * gmo->_speed) {
+			if (glm::distance(gmo->_aabb_gmo->center(), next) <= 0.5 * gmo->_speed) {
 				gmo->_idx_path++;
-				//gmo->_aabb->set_center(next);
+				//gmo->_aabb_gmo->set_center(next);
 				if (gmo->_idx_path == gmo->_path.size() - 1) {
 					stop_gmo(gmo);
 					if (verbose) {
@@ -653,9 +652,9 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 
 			//pt_2d last = id2pt_2d(gmo->_path[gmo->_idx_path]);
 			//pt_2d direction = glm::normalize(next - last);
-			gmo->_direction = glm::normalize(next - gmo->_aabb->center());
-			gmo->_aabb->translate(gmo->_speed * gmo->_direction);
-			//std::cout << *gmo->_aabb << "\n";
+			gmo->_direction = glm::normalize(next - gmo->_aabb_gmo->center());
+			gmo->_aabb_gmo->translate(gmo->_speed * gmo->_direction);
+			//std::cout << *gmo->_aabb_gmo << "\n";
 
 			update_gmo_grid(gmo);
 		}

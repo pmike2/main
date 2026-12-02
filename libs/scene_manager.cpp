@@ -2,14 +2,9 @@
 
 
 // ------------------------------------------------------------------
-SceneObject::SceneObject() : _aabb(NULL), _visible(true), _moved(false), _eye_dist(0.0) {
+SceneObject::SceneObject() : _aabb_scene(NULL), _visible(true), _moved(false), _eye_dist(0.0) {
 
 }
-
-
-/*SceneObject::SceneObject(AABB_2D * aabb) : _aabb(aabb), _visible(false), _moved(false), _eye_dist(0.0) {
-
-}*/
 
 
 SceneObject::~SceneObject() {
@@ -39,8 +34,8 @@ SceneManager::~SceneManager() {
 
 void SceneManager::add_object(SceneObject * obj) {
 	_objects.push_back(obj);
-	_qtree->insert(obj, obj->_aabb);
-	pt_2d c = obj->_aabb->center();
+	_qtree->insert(obj, obj->_aabb_scene);
+	pt_2d c = obj->_aabb_scene->center();
 	obj->_eye_dist = (c.x - _view_system->_eye.x) * (c.x - _view_system->_eye.x) + (c.y - _view_system->_eye.y) * (c.y - _view_system->_eye.y);
 }
 
@@ -55,7 +50,8 @@ void SceneManager::remove_object(SceneObject * obj) {
 
 
 void SceneManager::anim() {
-	bool verbose = false;
+	bool verbose = true;
+	std::cout << "ok1\n";
 
 	_anim_count++;
 	if (_anim_count > 1e8) {
@@ -64,10 +60,11 @@ void SceneManager::anim() {
 	if (_anim_count % _qtree_update_frequency == 0) {
 		_qtree->update();
 	}
+	std::cout << "ok2\n";
 	// pour ne pas se faire en meme temps que qtree->update
 	if (_anim_count % _eye_dist_update_frequency == _qtree_update_frequency / 2) {
 		for (auto & obj : _objects) {
-			pt_2d c = obj->_aabb->center();
+			pt_2d c = obj->_aabb_scene->center();
 			obj->_eye_dist = (c.x - _view_system->_eye.x) * (c.x - _view_system->_eye.x) + (c.y - _view_system->_eye.y) * (c.y - _view_system->_eye.y);
 		}
 	}

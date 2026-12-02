@@ -14,8 +14,8 @@ Team::Team() {
 }
 
 
-Team::Team(std::string name, glm::vec3 color, Elevation * elevation, PathFinder * path_finder, uint fow_texture_size) :
-	_name(name), _color(color), _elevation(elevation), _path_finder(path_finder), _ia(false)
+Team::Team(std::string name, glm::vec3 color, Elevation * elevation, PathFinder * path_finder, SceneManager * scene_manager, uint fow_texture_size) :
+	_name(name), _color(color), _elevation(elevation), _path_finder(path_finder), _scene_manager(scene_manager), _ia(false)
 {
 	pt_2d fow_resolution = _elevation->_size / number(fow_texture_size);
 	_fow = new GraphGrid(_elevation->_origin + 0.5 * fow_resolution, _elevation->_size - fow_resolution, fow_texture_size - 1, fow_texture_size - 1);
@@ -212,6 +212,8 @@ Unit * Team::add_unit(UnitType * type, pt_2d pos, time_point t) {
 	update_fow_unit(new_unit);
 
 	_path_finder->init_gmo(new_unit);
+
+	_scene_manager->add_object(new_unit);
 
 	return new_unit;
 }

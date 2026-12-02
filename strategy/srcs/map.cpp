@@ -27,7 +27,8 @@ Map::Map() {
 
 
 Map::Map(fs unit_types_dir, fs ammo_types_dir, fs elements_dir, fs explosion_dir, fs barrier_types_dir, 
-	pt_2d origin, pt_2d size, pt_2d path_resolution, pt_2d elevation_resolution, uint fow_texture_size, time_point t) :
+	pt_2d origin, pt_2d size, pt_2d path_resolution, pt_2d elevation_resolution, uint fow_texture_size, time_point t,
+	SceneManager * scene_manager) :
 	_unit_types_dir(unit_types_dir), _ammo_types_dir(ammo_types_dir), _elements_dir(elements_dir), _barrier_types_dir(barrier_types_dir),
 	_path_resolution(path_resolution), _elevation_resolution(elevation_resolution), _fow_texture_size(fow_texture_size)
 {
@@ -97,8 +98,8 @@ Map::Map(fs unit_types_dir, fs ammo_types_dir, fs elements_dir, fs explosion_dir
 	if (verbose) {
 		std::cout << "init Teams\n";
 	}
-	_teams.push_back(new Team("Team1", glm::vec3(1.0f, 0.0f, 0.0f), _elevation, _path_finder, _fow_texture_size));
-	_teams.push_back(new Team("Team2", glm::vec3(0.0f, 0.0f, 1.0f), _elevation, _path_finder, _fow_texture_size));
+	_teams.push_back(new Team("Team1", glm::vec3(1.0f, 0.0f, 0.0f), _elevation, _path_finder, scene_manager, _fow_texture_size));
+	_teams.push_back(new Team("Team2", glm::vec3(0.0f, 0.0f, 1.0f), _elevation, _path_finder, scene_manager, _fow_texture_size));
 }
 
 
@@ -766,7 +767,8 @@ void Map::load(fs map_path, time_point t) {
 	for (auto & team_js : teams_js["teams"]) {
 		std::string team_name = team_js["name"];
 		glm::vec3 team_color = glm::vec3(team_js["color"][0], team_js["color"][1], team_js["color"][2]);
-		Team * team = new Team(team_name, team_color, _elevation, _path_finder, _fow_texture_size);
+		//Team * team = new Team(team_name, team_color, _elevation, _path_finder, _fow_texture_size);
+		Team * team = get_team(team_name);
 		for (auto & unit_js : team_js["units"]) {
 			Unit * unit = team->add_unit(_unit_types[unit_js["type"]], pt_2d(unit_js["position"][0], unit_js["position"][1]), t);
 			

@@ -14,9 +14,7 @@
 #include "typedefs.h"
 
 
-// TODO : A supprimer ?
-
-/*struct ScreenGL {
+struct ScreenGL {
 	ScreenGL();
 	ScreenGL(uint screen_width, uint screen_height, number gl_width, number gl_height);
 	~ScreenGL();
@@ -28,7 +26,7 @@
 
 	uint _screen_width, _screen_height;
 	number _gl_width, _gl_height;
-};*/
+};
 
 
 struct GLSDL {

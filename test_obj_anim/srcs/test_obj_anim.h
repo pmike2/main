@@ -14,7 +14,6 @@
 #include "repere.h"
 #include "bbox.h"
 #include "typedefs.h"
-//#include "quadtree.h"
 #include "scene_manager.h"
 
 #include "animated_obj.h"

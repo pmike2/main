@@ -48,7 +48,7 @@ struct GridMovingObject {
 
 
 	GridMovingObjectType * _gmo_type;
-	AABB_2D * _aabb;
+	AABB_2D * _aabb_gmo;
 	std::vector<uint> _path;
 	std::vector<number> _path_cost;
 	uint _idx_path;

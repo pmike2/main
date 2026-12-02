@@ -11,7 +11,7 @@ TestInstance::TestInstance(AnimatedObjModel * model, pt_3d pos, time_point t, nu
 	SceneObject(),
 	_velocity(0.02)
 {
-	_aabb = _bbox->_aabb->aabb2d();
+	_aabb_scene = _bbox->_aabb->aabb2d();
 	set_angle(angle);
 }
 
@@ -54,7 +54,7 @@ void TestInstance::anim_test(time_point t) {
 	}
 
 	AABB_2D * aabb = _bbox->_aabb->aabb2d();
-	_aabb->set_pos(aabb->_pos);
+	_aabb_scene->set_pos(aabb->_pos);
 	delete aabb;
 }
 
@@ -329,21 +329,6 @@ bool TestObjAnim::key_down(InputState * input_state, SDL_Keycode key, time_point
 			instance->set_next_action("walk");
 		}
 		return true;
-	}
-
-	if (key == SDLK_e) {
-		for (auto & instance : _instances) {
-			if (instance->_visible) {
-				std::cout << *instance->_aabb << "\n";
-				if (!_view_system->intersects_aabb_2d(instance->_aabb)) {
-					std::cout << "what\n";
-				}
-				for (uint i=0; i<4; ++i) {
-					std::cout << glm_to_string(instance->_aabb->_pts[i]) << "\n";
-				}
-				break;
-			}
-		}
 	}
 
 	if (key == SDLK_SPACE) {

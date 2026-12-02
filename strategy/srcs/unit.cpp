@@ -22,11 +22,16 @@ Unit::Unit(Team * team, UnitType * type, pt_3d pos, Elevation * elevation, time_
 		type->get_max_square_size()
 	),
 	AnimatedObjInstance(type->_model, pos, t, quat(1.0, 0.0, 0.0, 0.0), "watch"),
+	SceneObject(),
+
 	_team(team), _type(type), _paused(false), _elevation(elevation),
 	_life(type->_life_init), _hit_status(NO_HIT), _hit(0.0), _target(NULL), _hit_ammo(NULL),
 	_creation_t(t)//, _last_shooting_t(t)
 {
 	set_status(GMO_IDLE, UNIT_UNDER_CONSTRUCTION);
+
+	// un peu bizarre de devoir faire ça mais bon
+	_aabb_scene = _aabb_gmo;
 }
 
 
@@ -37,7 +42,7 @@ Unit::~Unit() {
 
 void Unit::reinit(pt_3d pos, time_point t) {
 	set_pos(pos);
-	_aabb->set_center(pt_2d(pos));
+	_aabb_scene->set_center(pt_2d(pos));
 	set_status(GMO_IDLE, UNIT_UNDER_CONSTRUCTION);
 	_life = _type->_life_init; 
 	_hit_status = NO_HIT;
@@ -230,8 +235,8 @@ void Unit::anim(time_point t) {
 		set_speed(_type->_max_velocity * (1.0 - _path_cost[_idx_path] / PATH_FIND_OBSTACLE_THRESH));
 
 		pt_3d next_position;
-		next_position.x = _aabb->center().x;
-		next_position.y = _aabb->center().y;
+		next_position.x = _aabb_gmo->center().x;
+		next_position.y = _aabb_gmo->center().y;
 		next_position.z = _position.z;
 
 		number elevation_z = _elevation->get_alti(next_position);

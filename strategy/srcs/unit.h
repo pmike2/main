@@ -17,6 +17,7 @@
 #include "graph.h"
 #include "path_find.h"
 #include "animated_obj.h"
+#include "scene_manager.h"
 
 #include "unit_type.h"
 #include "elevation.h"
@@ -30,7 +31,7 @@ using json = nlohmann::json;
 struct Team;
 
 
-struct Unit : public GridMovingObject, public AnimatedObjInstance {
+struct Unit : public GridMovingObject, public AnimatedObjInstance, public SceneObject {
 	Unit();
 	Unit(Team * team, UnitType * type, pt_3d pos, Elevation * elevation, time_point t);
 	~Unit();

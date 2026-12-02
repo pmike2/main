@@ -19,6 +19,7 @@
 #include "bbox.h"
 #include "graph.h"
 #include "path_find.h"
+#include "scene_manager.h"
 
 #include "const.h"
 #include "unit.h"
@@ -40,7 +41,8 @@ struct Map {
 	Map();
 	Map(
 		fs unit_types_dir, fs ammo_types_dir, fs elements_dir, fs explosion_dir, fs barrier_types_dir,
-		pt_2d origin, pt_2d size, pt_2d path_resolution, pt_2d elevation_resolution, uint fow_texture_size, time_point t
+		pt_2d origin, pt_2d size, pt_2d path_resolution, pt_2d elevation_resolution, uint fow_texture_size, time_point t,
+		SceneManager * scene_manager
 	);
 	~Map();
 	

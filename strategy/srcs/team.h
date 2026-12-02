@@ -16,6 +16,7 @@
 #include "bbox.h"
 #include "graph.h"
 #include "path_find.h"
+#include "scene_manager.h"
 
 #include "unit_type.h"
 #include "unit.h"
@@ -39,7 +40,7 @@ struct FowVertexData {
 
 struct Team {
 	Team();
-	Team(std::string name, glm::vec3 color, Elevation * elevation, PathFinder * path_finder, uint fow_texture_size);
+	Team(std::string name, glm::vec3 color, Elevation * elevation, PathFinder * path_finder, SceneManager * scene_manager, uint fow_texture_size);
 	~Team();
 	
 	bool fow_check(pt_2d pos);
@@ -74,6 +75,7 @@ struct Team {
 
 	Elevation * _elevation;
 	PathFinder * _path_finder;
+	SceneManager * _scene_manager;
 	std::string _name;
 	std::vector<Unit *> _units;
 	glm::vec3 _color;
