@@ -51,7 +51,6 @@ void SceneManager::remove_object(SceneObject * obj) {
 
 void SceneManager::anim() {
 	bool verbose = true;
-	std::cout << "ok1\n";
 
 	_anim_count++;
 	if (_anim_count > 1e8) {
@@ -60,7 +59,7 @@ void SceneManager::anim() {
 	if (_anim_count % _qtree_update_frequency == 0) {
 		_qtree->update();
 	}
-	std::cout << "ok2\n";
+	
 	// pour ne pas se faire en meme temps que qtree->update
 	if (_anim_count % _eye_dist_update_frequency == _qtree_update_frequency / 2) {
 		for (auto & obj : _objects) {
@@ -70,7 +69,7 @@ void SceneManager::anim() {
 	}
 
 	std::vector<SceneObject *> intersecting_objects;
-
+	
 	for (auto & obj : _objects) {
 		obj->_visible = false;
 	}

@@ -42,7 +42,7 @@ Unit::~Unit() {
 
 void Unit::reinit(pt_3d pos, time_point t) {
 	set_pos(pos);
-	_aabb_scene->set_center(pt_2d(pos));
+	_aabb_gmo->set_center(pt_2d(pos));
 	set_status(GMO_IDLE, UNIT_UNDER_CONSTRUCTION);
 	_life = _type->_life_init; 
 	_hit_status = NO_HIT;

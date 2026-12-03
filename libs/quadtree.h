@@ -178,6 +178,7 @@ void QuadTree<T>::query(const qtree_intersection_function_type & f, std::vector<
 
 	for (auto & d : _data) {
 		if (f(d._aabb)) {
+			std::cout << d._item << "\n";
 			out.push_back(d._item);
 		}
 	}
