@@ -44,6 +44,8 @@ struct Unit : public GridMovingObject, public AnimatedObjInstance, public SceneO
 	void anim(time_point t);
 	void hit(Ammo * ammo, time_point t);
 	json get_json();
+	bool is_draw();
+	bool is_life_draw();
 	friend std::ostream & operator << (std::ostream & os, Unit & unit);
 	
 	

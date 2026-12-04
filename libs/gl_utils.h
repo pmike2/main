@@ -33,10 +33,17 @@ struct GLSDL {
 	GLSDL();
 	GLSDL(std::string window_title, uint width, uint height, bool multisampling, float point_size = 1.0f, glm::vec4 background_color = glm::vec4(0.1f, 0.1f, 0.1f, 1.0f));
 	~GLSDL();
+	void read_depth(int x, int y);
+	void swap_window();
+	void clear();
 
 
 	SDL_Window * _window;
 	SDL_GLContext _main_context;
+	uint _width, _height;
+	GLuint _pbo;
+	GLsync _read_sync;
+	float _depth;
 };
 
 

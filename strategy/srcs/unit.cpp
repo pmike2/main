@@ -15,7 +15,6 @@ Unit::Unit() {
 
 
 Unit::Unit(Team * team, UnitType * type, pt_3d pos, Elevation * elevation, time_point t) : 
-	//InstancePosRot(pos, quat(1.0, 0.0, 0.0, 0.0), pt_3d(1.0), type->_obj_data->_aabb),
 	GridMovingObject(
 		type, 
 		pt_2d(pos),
@@ -32,8 +31,6 @@ Unit::Unit(Team * team, UnitType * type, pt_3d pos, Elevation * elevation, time_
 
 	// un peu bizarre de devoir faire ça mais bon
 	_aabb_scene = _aabb_gmo;
-	//_aabb_scene = new AABB_2D();
-	//_aabb_scene->set_pos(_aabb_gmo->_pos);
 }
 
 
@@ -240,7 +237,6 @@ void Unit::anim(time_point t) {
 		next_position.x = _aabb_gmo->center().x;
 		next_position.y = _aabb_gmo->center().y;
 		next_position.z = _position.z;
-		//_aabb_scene->set_center(pt_2d(next_position));
 
 		number elevation_z = _elevation->get_alti(next_position);
 		
@@ -310,6 +306,16 @@ json Unit::get_json() {
 	result["status"] = unit_status2str(_unit_status);
 	result["life"] = _life;
 	return result;
+}
+
+
+bool Unit::is_draw() {
+	return _unit_status != UNIT_INACTIVE && _visible;
+}
+
+
+bool Unit::is_life_draw() {
+	return _unit_status != UNIT_DESTROYED && _hit_status != FINAL_HIT && _unit_status != UNIT_INACTIVE && _visible;
 }
 
 

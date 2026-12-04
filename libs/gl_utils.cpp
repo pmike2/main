@@ -59,7 +59,9 @@ GLSDL::GLSDL() {
 }
 
 
-GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampling, float point_size, glm::vec4 background_color) {
+GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampling, float point_size, glm::vec4 background_color) : 
+	_width(width), _height(height)
+{
 	SDL_Init(SDL_INIT_EVERYTHING);
 	//IMG_Init(IMG_INIT_JPG|IMG_INIT_PNG|IMG_INIT_TIF);
 
@@ -77,7 +79,7 @@ GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampli
 		SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 16);
 	}
 
-	_window = SDL_CreateWindow(window_title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL);
+	_window = SDL_CreateWindow(window_title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, _width, _height, SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL);
 	_main_context = SDL_GL_CreateContext(_window);
 
 	//gl_versions();
@@ -108,6 +110,8 @@ GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampli
 	glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
 	//glProvokingVertex(GL_LAST_VERTEX_CONVENTION);
 
+	glGenBuffers(1, &_pbo);
+
 	SDL_GL_SwapWindow(_window);
 }
 
@@ -119,6 +123,32 @@ GLSDL::~GLSDL() {
 }
 
 
+void GLSDL::read_depth(int x, int y) {
+	if (_read_sync != 0) {
+		GLenum sync_status = glClientWaitSync(_read_sync, 0, 0);
+		if (sync_status == GL_ALREADY_SIGNALED || sync_status == GL_CONDITION_SATISFIED) {
+			glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, 4, &_depth);
+			_read_sync = 0;
+		}
+	}
+	if (_read_sync == 0) {
+		glBindBuffer(GL_PIXEL_PACK_BUFFER, _pbo);
+		glBufferData(GL_PIXEL_PACK_BUFFER, 4, 0, GL_STREAM_READ);
+		glReadPixels(x, _height - y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
+		_read_sync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+	}
+}
+
+
+void GLSDL::swap_window() {
+	SDL_GL_SwapWindow(_window);
+}
+
+
+void GLSDL::clear() {
+	glViewport(0, 0, _width, _height);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+}
 
 
 // -------------------------------------------------------------------------------------------------

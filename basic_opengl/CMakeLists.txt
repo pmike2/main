@@ -40,6 +40,7 @@ add_library(lib_font STATIC ../libs/font.cpp ../libs/font.h)
 add_library(lib_utile STATIC ../libs/utile.cpp ../libs/utile.h)
 add_library(lib_gl_draw STATIC ../libs/gl_draw.cpp ../libs/gl_draw.h)
 add_library(lib_fps_count STATIC ../libs/fps_count.cpp ../libs/fps_count.h)
+add_library(lib_view_system STATIC ../libs/view_system.cpp ../libs/view_system.h)
 
 add_library(lib_bbox_2d STATIC ../libs/bbox_2d.cpp ../libs/bbox_2d.h)
 add_library(lib_polygon_2d STATIC ../libs/polygon_2d.cpp ../libs/polygon_2d.h)
@@ -52,7 +53,7 @@ add_library(lib_geom STATIC ../libs/geom.cpp ../libs/geom.h)
 add_executable(main ./srcs/main.cpp)
 
 set(EXT_LIBS ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES} ${OPENGL_LIBRARIES} ${FREETYPE_LIBRARIES})
-set(LOCAL_LIBS lib_repere lib_gl_utils lib_input_state lib_font lib_utile lib_gl_draw lib_fps_count lib_bbox_2d lib_polygon_2d lib_geom_2d lib_bbox lib_geom lib_triangulation)
+set(LOCAL_LIBS lib_repere lib_gl_utils lib_input_state lib_font lib_utile lib_gl_draw lib_fps_count lib_view_system lib_bbox_2d lib_polygon_2d lib_geom_2d lib_bbox lib_geom lib_triangulation)
  
 target_link_libraries(main PUBLIC ${EXT_LIBS})
 target_link_libraries(main PUBLIC ${LOCAL_LIBS})

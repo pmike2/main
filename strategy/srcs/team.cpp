@@ -212,6 +212,8 @@ Unit * Team::add_unit(UnitType * type, pt_2d pos, time_point t) {
 	update_fow_unit(new_unit);
 
 	_path_finder->init_gmo(new_unit);
+
+	// ajout de l'unité (casté en SceneObject *) à la scène
 	_scene_manager->add_object(new_unit);
 
 	return new_unit;

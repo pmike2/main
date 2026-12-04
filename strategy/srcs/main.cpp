@@ -83,13 +83,12 @@ void init() {
 	input_state = new InputState();
 
 	time_point now = std::chrono::system_clock::now();
-	strategy = new Strategy(screengl, now);
+	strategy = new Strategy(gl_sdl, screengl, now);
 }
 
 
 void draw() {
 	strategy->draw();
-	SDL_GL_SwapWindow(gl_sdl->_window);
 	fps_count->add_frame();
 }
 

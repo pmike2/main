@@ -71,7 +71,8 @@ Strategy::Strategy() {
 }
 
 
-Strategy::Strategy(ScreenGL * screengl, time_point t) :
+Strategy::Strategy(GLSDL * gl_sdl, ScreenGL * screengl, time_point t) :
+	_gl_sdl(gl_sdl),
 	_angle_lake(0.0), _angle_river(0.0), _angle_sea(0.0),
 	_cursor_world_position(pt_3d(0.0)), _cursor_in_world(false), _cursor_hover_unit(NULL), _cursor_hover_ihm(false),
 	_fow_ok(false), _add_unit_ok(false), _move_unit_ok(false), _attack_unit_ok(false), _add_barrier_ok(false)
@@ -92,7 +93,7 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	_view_system->constraint_target(MAP_ORIGIN, MAP_ORIGIN + MAP_SIZE);
 
 	_scene_manager = new SceneManager(_view_system, new AABB_2D(MAP_ORIGIN - pt_2d(10.0), MAP_SIZE + pt_2d(10.0)));
-	//_scene_manager->_eye_dist_max = 2000.0;
+	_scene_manager->_eye_dist_max = 50000.0;
 
 	_repere = new Repere(_gl_draw_manager, _view_system);
 
@@ -115,7 +116,7 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	_map->clear();
 	//_map->add_first_units2teams(t);
 	//_map->load("../data/maps/map1", t);
-	_map->add_n_rand_units(4, t);
+	_map->add_n_rand_units(1000, t);
 
 	zoom2first_unit_of_selected_team();
 
@@ -141,6 +142,8 @@ Strategy::Strategy(ScreenGL * screengl, time_point t) :
 	for (auto & unit_type : _map->_unit_types) {
 		add_animated_model(unit_type.second->_model);
 	}
+
+	_scene_manager->anim();
 
 	// --------------------------------------------------
 	if (verbose) {
@@ -829,8 +832,7 @@ void Strategy::draw() {
 	_overview->end_draw_in_texture();
 
 	// -----------------------------
-	glViewport(0, 0, _view_system->_screen_width, _view_system->_screen_height);
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	_gl_sdl->clear();
 
 	_repere->draw();
 
@@ -884,6 +886,8 @@ void Strategy::draw() {
 	draw_unit_life();
 	_overview->draw(_view_system);
 	glEnable(GL_DEPTH_TEST);
+
+	_gl_sdl->swap_window();
 }
 
 
@@ -1856,7 +1860,7 @@ void Strategy::update_unit_matrices(UnitType * unit_type) {
 	context->_n_instances = 0;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_type == unit_type && unit->_unit_status != UNIT_INACTIVE && unit->_visible) {
+			if (unit->_type == unit_type && unit->is_draw()) {
 				context->_n_instances++;
 			}
 		}
@@ -1874,7 +1878,7 @@ void Strategy::update_unit_matrices(UnitType * unit_type) {
 	float * ptr = data;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_type == unit_type && unit->_unit_status != UNIT_INACTIVE && unit->_visible) {
+			if (unit->_type == unit_type && unit->is_draw()) {
 				float unit_alpha = 1.0f;
 				if (unit->_unit_status == UNIT_UNDER_CONSTRUCTION) {
 					unit_alpha = 0.3f;
@@ -1908,7 +1912,7 @@ void Strategy::update_unit_life() {
 	context->_n_pts = 0;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_unit_status != UNIT_DESTROYED && unit->_hit_status != FINAL_HIT && unit->_unit_status != UNIT_INACTIVE && unit->_visible) {
+			if (unit->is_life_draw()) {
 				context->_n_pts += 12;
 			}
 		}
@@ -1927,65 +1931,63 @@ void Strategy::update_unit_life() {
 	float * ptr = data;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->_unit_status == UNIT_DESTROYED || unit->_hit_status == FINAL_HIT || unit->_unit_status == UNIT_INACTIVE && unit->_visible) {
-				continue;
-			}
+			if (unit->is_life_draw()) {
+				pt_3d view_pos = pt_3d(_view_system->_world2camera * pt_4d(unit->_position, 1.0));
+				number x_size = unit->_type->_life_init * life_init_factor;
+				number unit_life_ratio = unit->_life / unit->_type->_life_init;
+				
+				pt_3d l_pts_bwd[4] = {
+					view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0),
+					view_pos + offset + pt_3d(0.5 * x_size, 0.0, 0.0),
+					view_pos + offset + pt_3d(0.5 * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0),
+					view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0),
+				};
 
-			pt_3d view_pos = pt_3d(_view_system->_world2camera * pt_4d(unit->_position, 1.0));
-			number x_size = unit->_type->_life_init * life_init_factor;
-			number unit_life_ratio = unit->_life / unit->_type->_life_init;
+				pt_3d l_pts_fwd[4] = {
+					view_pos + offset - pt_3d(0.5 * x_size, 0.0, 0.0),
+					view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0),
+					view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0),
+					view_pos + offset - pt_3d(0.5 * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0)
+				};
+
+				uint idxs[6] = {0, 1, 2, 0, 2, 3};
 			
-			pt_3d l_pts_bwd[4] = {
-				view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0),
-				view_pos + offset + pt_3d(0.5 * x_size, 0.0, 0.0),
-				view_pos + offset + pt_3d(0.5 * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0),
-				view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0),
-			};
+				glm::vec4 fwd_color;
+				if (unit_life_ratio > 0.6) {
+					fwd_color = glm::vec4(0.2, 0.5, 0.5, 0.6);
+				}
+				else if (unit_life_ratio > 0.3) {
+					fwd_color = glm::vec4(0.8, 0.7, 0.2, 0.6);
+				}
+				else {
+					fwd_color = glm::vec4(1.0, 0.2, 0.2, 0.6);
+				}
+				
+				for (uint i = 0; i<6; ++i) {
+					ptr[0] = float(l_pts_bwd[idxs[i]].x);
+					ptr[1] = float(l_pts_bwd[idxs[i]].y);
+					ptr[2] = float(l_pts_bwd[idxs[i]].z);
+					ptr[3] = float(unit->_position.x);
+					ptr[4] = float(unit->_position.y);
+					ptr[5] = bwd_color.r;
+					ptr[6] = bwd_color.g;
+					ptr[7] = bwd_color.b;
+					ptr[8] = bwd_color.a;
+					ptr += 9;
+				}
 
-			pt_3d l_pts_fwd[4] = {
-				view_pos + offset - pt_3d(0.5 * x_size, 0.0, 0.0),
-				view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0),
-				view_pos + offset + pt_3d((unit_life_ratio - 0.5) * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0),
-				view_pos + offset - pt_3d(0.5 * x_size, 0.0, 0.0) + pt_3d(0.0, y_size, 0.0)
-			};
-
-			uint idxs[6] = {0, 1, 2, 0, 2, 3};
-		
-			glm::vec4 fwd_color;
-			if (unit_life_ratio > 0.6) {
-				fwd_color = glm::vec4(0.2, 0.5, 0.5, 0.6);
-			}
-			else if (unit_life_ratio > 0.3) {
-				fwd_color = glm::vec4(0.8, 0.7, 0.2, 0.6);
-			}
-			else {
-				fwd_color = glm::vec4(1.0, 0.2, 0.2, 0.6);
-			}
-			
-			for (uint i = 0; i<6; ++i) {
-				ptr[0] = float(l_pts_bwd[idxs[i]].x);
-				ptr[1] = float(l_pts_bwd[idxs[i]].y);
-				ptr[2] = float(l_pts_bwd[idxs[i]].z);
-				ptr[3] = float(unit->_position.x);
-				ptr[4] = float(unit->_position.y);
-				ptr[5] = bwd_color.r;
-				ptr[6] = bwd_color.g;
-				ptr[7] = bwd_color.b;
-				ptr[8] = bwd_color.a;
-				ptr += 9;
-			}
-
-			for (uint i = 0; i<6; ++i) {
-				ptr[0] = float(l_pts_fwd[idxs[i]].x);
-				ptr[1] = float(l_pts_fwd[idxs[i]].y);
-				ptr[2] = float(l_pts_fwd[idxs[i]].z);
-				ptr[3] = float(unit->_position.x);
-				ptr[4] = float(unit->_position.y);
-				ptr[5] = fwd_color.r;
-				ptr[6] = fwd_color.g;
-				ptr[7] = fwd_color.b;
-				ptr[8] = fwd_color.a;
-				ptr += 9;
+				for (uint i = 0; i<6; ++i) {
+					ptr[0] = float(l_pts_fwd[idxs[i]].x);
+					ptr[1] = float(l_pts_fwd[idxs[i]].y);
+					ptr[2] = float(l_pts_fwd[idxs[i]].z);
+					ptr[3] = float(unit->_position.x);
+					ptr[4] = float(unit->_position.y);
+					ptr[5] = fwd_color.r;
+					ptr[6] = fwd_color.g;
+					ptr[7] = fwd_color.b;
+					ptr[8] = fwd_color.a;
+					ptr += 9;
+				}
 			}
 		}
 	}
@@ -2284,7 +2286,8 @@ void Strategy::update_all(time_point t) {
 
 
 void Strategy::update_text() {
-	std::vector<Text3D> texts_3d;
+	// LENT lorsqu'il y a beaucoup d'units
+	/*std::vector<Text3D> texts_3d;
 
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
@@ -2294,7 +2297,7 @@ void Strategy::update_text() {
 		}
 	}
 
-	_font->set_text(texts_3d);
+	_font->set_text(texts_3d);*/
 
 	std::vector<Text> texts_2d;
 	
@@ -2502,6 +2505,9 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 
 
 bool Strategy::mouse_motion(InputState * input_state, time_point t) {
+	_gl_sdl->read_depth(input_state->_x, input_state->_y);
+	//std::cout << _gl_sdl->_depth << "\n";
+	
 	if (_view_system->mouse_motion(input_state, t)) {
 		return true;
 	}
@@ -2513,7 +2519,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 		_cursor_hover_ihm = false;
 	}
 
-	_cursor_world_position = _view_system->screen2world_depthbuffer(input_state->_x, input_state->_y);
+	_cursor_world_position = _view_system->screen2world_depth(input_state->_x, input_state->_y, number(_gl_sdl->_depth));
 	//std::cout << glm_to_string(_cursor_world_position) << "\n";
 	if (_map->_elevation->in_boundaries(pt_2d(_cursor_world_position))) {
 		_cursor_in_world = true;
@@ -2521,6 +2527,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 	else {
 		_cursor_in_world = false;
 	}
+	return true;
 
 	std::vector<Unit *> selected_units = get_selected_team()->get_selected_units();
 
@@ -2555,7 +2562,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 				if (unit->_unit_status == UNIT_INACTIVE) {
 					continue;
 				}
-				if (_view_system->pt_2d_intersects_aabb(_view_system->screen2gl(input_state->_x, input_state->_y), unit->_bbox->_aabb)) {
+				if (_view_system->pt_2d_intersects_aabb(_view_system->screen2gl(input_state->_x, input_state->_y), unit->_bbox->_aabb, _gl_sdl->_depth)) {
 					_cursor_hover_unit = unit;
 					break;
 				}
@@ -2564,6 +2571,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 				break;
 			}
 		}
+		
 		_attack_unit_ok = true;
 		if (_cursor_hover_unit == NULL) {
 			_attack_unit_ok = false;

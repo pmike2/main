@@ -50,7 +50,7 @@ void SceneManager::remove_object(SceneObject * obj) {
 
 
 void SceneManager::anim() {
-	bool verbose = true;
+	bool verbose = false;
 
 	_anim_count++;
 	if (_anim_count > 1e8) {
@@ -75,10 +75,9 @@ void SceneManager::anim() {
 	}
 	_qtree->query(_visibility_test, intersecting_objects);
 	for (auto & obj : intersecting_objects) {
-		//std::cout << obj->_eye_dist << " ; " << obj->_visible << "\n";
-		/*if (_eye_dist_max < 0.0 || obj->_eye_dist < _eye_dist_max) {
+		if (_eye_dist_max < 0.0 || obj->_eye_dist < _eye_dist_max) {
 			obj->_visible = true;
-		}*/
+		}
 	}
 
 	if (verbose) {

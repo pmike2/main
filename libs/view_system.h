@@ -3,7 +3,7 @@
 
 #include <iostream>
 
-#include <OpenGL/gl3.h>
+//#include <OpenGL/gl3.h>
 
 #define GLM_FORCE_RADIANS
 #define GLM_ENABLE_EXPERIMENTAL
@@ -146,8 +146,8 @@ public:
 	
 	pt_2d screen2world(pt_2d gl_coords, number z);
 	pt_2d screen2world(uint x, uint y, number z);
-	pt_3d screen2world_depthbuffer(pt_2d gl_coords);
-	pt_3d screen2world_depthbuffer(uint x, uint y);
+	pt_3d screen2world_depth(pt_2d gl_coords, number depth);
+	pt_3d screen2world_depth(uint x, uint y, number depth);
 	pt_2d screen2gl(uint x, uint y);
 	glm::uvec2 gl2screen(pt_2d gl_coords);
 	number depthbuffer2world(number depth);
@@ -161,10 +161,10 @@ public:
 	bool intersects_pts(pt_3d * pts, uint n_pts, bool selection=false);
 	//bool selection_contains_point(const pt_3d & pt);
 	void update_selection_norms();
-	bool pt_2d_intersects_aabb(pt_2d pt, AABB * aabb, bool check_depth=true);
+	bool pt_2d_intersects_aabb(pt_2d pt, AABB * aabb, number depth, bool check_depth=true);
 	bool single_selection_intersects_aabb(AABB * aabb, bool check_depth=true);
 	bool single_selection_intersects_aabb_2d(AABB_2D * aabb_2d);
-	bool rect_selection_intersects_bbox(BBox * bbox, bool check_depth=true);
+	bool rect_selection_intersects_bbox(BBox * bbox, number depth, bool check_depth=true);
 
 	
 	// paramètres constants

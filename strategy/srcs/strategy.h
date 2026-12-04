@@ -60,7 +60,7 @@ struct StrategyConfig {
 class Strategy {
 public:
 	Strategy();
-	Strategy(ScreenGL * screengl, time_point t);
+	Strategy(GLSDL * gl_sdl, ScreenGL * screengl, time_point t);
 	~Strategy();
 
 	void add_fow();
@@ -129,6 +129,7 @@ public:
 	bool key_up(InputState * input_state, SDL_Keycode key, time_point t);
 
 	
+	GLSDL * _gl_sdl;
 	GLDrawManager * _gl_draw_manager;
 	Font * _font;
 	ViewSystem * _view_system;
