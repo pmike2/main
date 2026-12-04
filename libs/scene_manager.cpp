@@ -75,9 +75,10 @@ void SceneManager::anim() {
 	}
 	_qtree->query(_visibility_test, intersecting_objects);
 	for (auto & obj : intersecting_objects) {
-		if (_eye_dist_max < 0.0 || obj->_eye_dist < _eye_dist_max) {
+		//std::cout << obj->_eye_dist << " ; " << obj->_visible << "\n";
+		/*if (_eye_dist_max < 0.0 || obj->_eye_dist < _eye_dist_max) {
 			obj->_visible = true;
-		}
+		}*/
 	}
 
 	if (verbose) {

@@ -32,6 +32,8 @@ Unit::Unit(Team * team, UnitType * type, pt_3d pos, Elevation * elevation, time_
 
 	// un peu bizarre de devoir faire ça mais bon
 	_aabb_scene = _aabb_gmo;
+	//_aabb_scene = new AABB_2D();
+	//_aabb_scene->set_pos(_aabb_gmo->_pos);
 }
 
 
@@ -238,6 +240,7 @@ void Unit::anim(time_point t) {
 		next_position.x = _aabb_gmo->center().x;
 		next_position.y = _aabb_gmo->center().y;
 		next_position.z = _position.z;
+		//_aabb_scene->set_center(pt_2d(next_position));
 
 		number elevation_z = _elevation->get_alti(next_position);
 		

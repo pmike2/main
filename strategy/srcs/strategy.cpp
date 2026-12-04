@@ -1845,17 +1845,7 @@ void Strategy::update_sea() {
 
 	context->set_data(data);
 	delete[] data;
-
-	//xcontext->show_data();
 }
-
-
-/*void Strategy::update_unit_obj(UnitType * unit_type) {
-	GLDrawContext * context= _gl_draw_manager->get_context(unit_type->_name);
-
-	context->_n_pts = unit_type->_obj_data->_n_pts;
-	context->set_data(unit_type->_obj_data->_data, 0);
-}*/
 
 
 void Strategy::update_unit_matrices(UnitType * unit_type) {
@@ -2280,7 +2270,6 @@ void Strategy::update_all(time_point t) {
 	update_construction(t);
 	update_explosion();
 	for (auto & unit_type : _map->_unit_types) {
-		//update_unit_obj(unit_type.second);
 		update_unit_matrices(unit_type.second);
 	}
 	for (auto & ammo_type : _map->_ammo_types) {
