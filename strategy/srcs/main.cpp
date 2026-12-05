@@ -88,7 +88,7 @@ void init() {
 
 
 void draw() {
-	strategy->draw();
+	strategy->draw(input_state);
 	fps_count->add_frame();
 }
 

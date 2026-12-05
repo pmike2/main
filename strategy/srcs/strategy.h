@@ -17,6 +17,7 @@
 #include "gl_ihm.h"
 #include "gl_draw.h"
 #include "animated_obj.h"
+#include "depth_read.h"
 
 #include "const.h"
 #include "map.h"
@@ -87,7 +88,7 @@ public:
 	void draw_construction();
 	void draw_explosion(ViewSystem * view_system, bool fog_active);
 	void draw_barrier(BarrierType * barrier_type, ViewSystem * view_system, bool fog_active);
-	void draw();
+	void draw(InputState * input_state);
 	
 	void anim(time_point t);
 	
@@ -139,6 +140,7 @@ public:
 	Map * _map;
 	StrategyConfig * _config;
 	OverView * _overview;
+	DepthRead * _depth_read;
 
 	pt_3d _cursor_world_position;
 	bool _cursor_in_world;

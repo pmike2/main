@@ -27,7 +27,8 @@ const LIGHTING_CONFIG BARRIER_LIGHTING_CONFIG = {0.1f, 1.5f, 0.5f, 32.0f};
 
 
 // dimensions écran
-const int MAIN_WIN_WIDTH = 1280;
+//const int MAIN_WIN_WIDTH = 1280;
+const int MAIN_WIN_WIDTH = 1024;
 const int MAIN_WIN_HEIGHT = 1024;
 const float GL_WIDTH = 10.0f;
 const float GL_HEIGHT = GL_WIDTH * (float)(MAIN_WIN_HEIGHT) / (float)(MAIN_WIN_WIDTH);

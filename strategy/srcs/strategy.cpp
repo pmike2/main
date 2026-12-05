@@ -145,6 +145,8 @@ Strategy::Strategy(GLSDL * gl_sdl, ScreenGL * screengl, time_point t) :
 
 	_scene_manager->anim();
 
+	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height);
+
 	// --------------------------------------------------
 	if (verbose) {
 		std::cout << "set_ihm\n";
@@ -180,6 +182,8 @@ Strategy::~Strategy() {
 	delete _overview;
 	delete _repere;
 	delete _view_system;
+	delete _scene_manager;
+	delete _depth_read;
 	delete _gl_draw_manager;
 }
 
@@ -810,8 +814,8 @@ void Strategy::draw_barrier(BarrierType * barrier_type, ViewSystem * view_system
 }
 
 
-void Strategy::draw() {
-	// dessin dans texture overview
+void Strategy::draw(InputState * input_state) {
+	// dessin dans texture overview ---------------------
 	_overview->start_draw_in_texture();
 	draw_elevation(_overview->_view_system, false);
 	draw_tree_stone(_overview->_view_system, false);
@@ -831,7 +835,14 @@ void Strategy::draw() {
 	draw_sea(_overview->_view_system, false);
 	_overview->end_draw_in_texture();
 
-	// -----------------------------
+	// dessin dans texture depth_read ------------------
+	_depth_read->start_draw_in_texture();
+	draw_elevation(_view_system, false);
+	_depth_read->end_draw_in_texture();
+	_depth_read->get(input_state->_x, input_state->_y);
+	std::cout << _depth_read->_depth << "\n";
+
+	// dessin écran ------------------------------------
 	_gl_sdl->clear();
 
 	_repere->draw();
@@ -2505,8 +2516,9 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 
 
 bool Strategy::mouse_motion(InputState * input_state, time_point t) {
-	_gl_sdl->read_depth(input_state->_x, input_state->_y);
-	//std::cout << _gl_sdl->_depth << "\n";
+	//_depth_read->get(input_state->_x, input_state->_y);
+	//std::cout << _depth_read->_depth << "\n";
+	return true;
 	
 	if (_view_system->mouse_motion(input_state, t)) {
 		return true;
@@ -2519,7 +2531,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 		_cursor_hover_ihm = false;
 	}
 
-	_cursor_world_position = _view_system->screen2world_depth(input_state->_x, input_state->_y, number(_gl_sdl->_depth));
+	_cursor_world_position = _view_system->screen2world_depth(input_state->_x, input_state->_y, number(_depth_read->_depth));
 	//std::cout << glm_to_string(_cursor_world_position) << "\n";
 	if (_map->_elevation->in_boundaries(pt_2d(_cursor_world_position))) {
 		_cursor_in_world = true;
@@ -2562,7 +2574,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 				if (unit->_unit_status == UNIT_INACTIVE) {
 					continue;
 				}
-				if (_view_system->pt_2d_intersects_aabb(_view_system->screen2gl(input_state->_x, input_state->_y), unit->_bbox->_aabb, _gl_sdl->_depth)) {
+				if (_view_system->pt_2d_intersects_aabb(_view_system->screen2gl(input_state->_x, input_state->_y), unit->_bbox->_aabb, number(_depth_read->_depth))) {
 					_cursor_hover_unit = unit;
 					break;
 				}

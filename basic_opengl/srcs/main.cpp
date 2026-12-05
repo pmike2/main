@@ -1,5 +1,6 @@
 
 #include <iostream>
+#include <chrono>
 
 #include <OpenGL/gl3.h>
 
@@ -8,30 +9,36 @@
 #include "repere.h"
 #include "utile.h"
 #include "gl_utils.h"
+#include "gl_draw.h"
 #include "input_state.h"
 #include "typedefs.h"
 #include "fps_count.h"
+#include "depth_read.h"
 
 
 // dimensions écran
-const uint MAIN_WIN_WIDTH = 1280;
+const uint MAIN_WIN_WIDTH = 1024;
 const uint MAIN_WIN_HEIGHT = 1024;
-const number GL_WIDTH = 15.0;
-const number GL_HEIGHT = GL_WIDTH * (number)(MAIN_WIN_HEIGHT) / (number)(MAIN_WIN_WIDTH);
+//const number GL_WIDTH = 15.0;
+//const number GL_HEIGHT = GL_WIDTH * (number)(MAIN_WIN_HEIGHT) / (number)(MAIN_WIN_WIDTH);
 
 
-ScreenGL * screengl;
+//ScreenGL * screengl;
 GLSDL * gl_sdl;
 InputState * input_state;
 FPSCount * fps_count;
 ViewSystem * view_system;
 GLDrawManager * gl_draw_manager;
 Repere * repere;
+DepthRead * depth_read;
 
 
 void mouse_motion(int x, int y, int xrel, int yrel, time_point t) {
 	uint mouse_state= SDL_GetMouseState(NULL, NULL);
 	input_state->update_mouse(x, y, xrel, yrel, mouse_state & SDL_BUTTON_LMASK, mouse_state & SDL_BUTTON_MMASK, mouse_state & SDL_BUTTON_RMASK);
+
+	//depth_read->get(input_state->_x, input_state->_y);
+	//std::cout << "depth = " << depth_read->_depth << "\n";
 
 	if (view_system->mouse_motion(input_state, t)) {
 		return;
@@ -81,33 +88,58 @@ void init() {
 	srand(time(NULL));
 
 	gl_sdl = new GLSDL("basic_opengl", MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, true);
-	screengl = new ScreenGL(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, GL_WIDTH, GL_HEIGHT);
+	//screengl = new ScreenGL(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, GL_WIDTH, GL_HEIGHT);
 	fps_count = new FPSCount(gl_sdl->_window);
 	input_state = new InputState();
 
 	view_system = new ViewSystem(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT);
-	view_system->set(pt_3d(10.0, 10.0, 0.0), M_PI * 0.25, M_PI * 0.25, 70.0);
+	//view_system->set(pt_3d(10.0, 10.0, 0.0), M_PI * 0.25, M_PI * 0.25, 30.0);
+	view_system->set_2d(20.0);
 
 	gl_draw_manager = new GLDrawManager("../data/draw_context.json");
 
 	repere = new Repere(gl_draw_manager, view_system);
+
+	float data[] = {
+		0.0, 0.0, 2.0               , 1.0, 0.0, 0.0, 1.0,
+		5.0, 0.0, 2.0               , 1.0, 0.0, 0.0, 1.0,
+		0.0, 5.0, 2.0               , 1.0, 0.0, 0.0, 1.0,
+		5.0, 0.0, 2.0               , 1.0, 0.0, 0.0, 1.0,
+		5.0, 5.0, 2.0               , 1.0, 0.0, 0.0, 1.0,
+		0.0, 5.0, 2.0               , 1.0, 0.0, 0.0, 1.0
+	};
+	
+	gl_draw_manager->set_data("test", 6, data);
+
+	depth_read = new DepthRead(gl_draw_manager, MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT);
 }
 
 
+void d() {
+	repere->draw();
+	GLDrawContext * context = gl_draw_manager->get_context("test");
+	context->activate();
+	context->set_uniform("world2clip", glm::value_ptr(glm::mat4(view_system->_world2clip)));
+	context->draw();
+	context->deactivate();
+}
+
 void draw() {
 	gl_sdl->clear();
-	repere->draw();
+	d();
 	gl_sdl->swap_window();
+
+	depth_read->start_draw_in_texture();
+	d();
+	depth_read->end_draw_in_texture();
 	
 	fps_count->add_frame();
-
-	gl_sdl->read_depth(input_state->_x, input_state->_y);
-	std::cout << gl_sdl->_depth << "\n";
 }
 
 
 void anim(time_point t) {
-
+	depth_read->get(input_state->_x, input_state->_y);
+	std::cout << "depth = " << depth_read->_depth << "\n";
 }
 
 
@@ -167,10 +199,11 @@ void main_loop() {
 
 void clean() {
 	delete repere;
+	delete depth_read;
 	delete gl_draw_manager;
 	delete input_state;
 	delete fps_count;
-	delete screengl;
+	//delete screengl;
 	delete gl_sdl;
 }
 

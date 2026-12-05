@@ -72,6 +72,9 @@ GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampli
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 	SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 32);
+	int actual_bits;
+	SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &actual_bits);
+	std::cout << actual_bits << "\n";
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 	// pour faire du multisampling (suppression aliasing)
 	if (multisampling) {
@@ -110,8 +113,6 @@ GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampli
 	glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
 	//glProvokingVertex(GL_LAST_VERTEX_CONVENTION);
 
-	glGenBuffers(1, &_pbo);
-
 	SDL_GL_SwapWindow(_window);
 }
 
@@ -120,23 +121,6 @@ GLSDL::~GLSDL() {
 	SDL_GL_DeleteContext(_main_context);
 	SDL_DestroyWindow(_window);
 	SDL_Quit();
-}
-
-
-void GLSDL::read_depth(int x, int y) {
-	if (_read_sync != 0) {
-		GLenum sync_status = glClientWaitSync(_read_sync, 0, 0);
-		if (sync_status == GL_ALREADY_SIGNALED || sync_status == GL_CONDITION_SATISFIED) {
-			glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, 4, &_depth);
-			_read_sync = 0;
-		}
-	}
-	if (_read_sync == 0) {
-		glBindBuffer(GL_PIXEL_PACK_BUFFER, _pbo);
-		glBufferData(GL_PIXEL_PACK_BUFFER, 4, 0, GL_STREAM_READ);
-		glReadPixels(x, _height - y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
-		_read_sync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-	}
 }
 
 
