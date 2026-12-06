@@ -21,6 +21,13 @@ DepthRead::DepthRead(GLDrawManager * gl_draw_manager, uint window_width, uint wi
 		_framebuffer_attachment = GL_DEPTH_ATTACHMENT;
 	}
 	else if (_depth_nbits == DEPTH_24) {
+		_internal_format = GL_DEPTH_COMPONENT24;
+		_format = GL_DEPTH_COMPONENT;
+		_type = GL_UNSIGNED_INT;
+		_buffer_size = 4;
+		_framebuffer_attachment = GL_DEPTH_ATTACHMENT;
+	}
+	else if (_depth_nbits == DEPTH_24_STENCIL) {
 		_internal_format = GL_DEPTH24_STENCIL8;
 		_format = GL_DEPTH_STENCIL;
 		_type = GL_UNSIGNED_INT_24_8;
@@ -87,6 +94,11 @@ void DepthRead::get(uint x, uint y) {
 				else if (_depth_nbits == DEPTH_24) {
 					uint x;
 					glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, _buffer_size, &x);
+					_depth = x / 4294967296.0f; // 2**32
+				}
+				else if (_depth_nbits == DEPTH_24_STENCIL) {
+					uint x;
+					glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, _buffer_size, &x);
 					x = x >> 8; // suppression 8 bits STENCIL
 					_depth = x / 16777215.0f; // 2**24
 				}
@@ -140,12 +152,19 @@ void DepthRead::get(uint x, uint y) {
 		else if (_depth_nbits == DEPTH_24) {
 			unsigned int * ptr = (unsigned int *)glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY);
 			if (ptr) {
-				*ptr = *ptr >> 8; // suppression 8 bits STENCIL
 				_depth = *ptr / 16777215.0f; // 2**24
 				glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
 			}
 		}
-		if (_depth_nbits == DEPTH_32) {
+		else if (_depth_nbits == DEPTH_24_STENCIL) {
+			unsigned int * ptr = (unsigned int *)glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY);
+			if (ptr) {
+				*ptr = *ptr >> 8; // suppression 8 bits STENCIL
+				_depth = *ptr / 4294967296.0f; // 2**32
+				glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+			}
+		}
+		else if (_depth_nbits == DEPTH_32) {
 			float * ptr = (float *)glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY);
 			if (ptr) {
 				_depth = *ptr;

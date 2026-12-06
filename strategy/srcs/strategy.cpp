@@ -145,7 +145,7 @@ Strategy::Strategy(GLSDL * gl_sdl, ScreenGL * screengl, time_point t) :
 
 	_scene_manager->anim();
 
-	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height, DEPTH_16, DEPTH_SYNC);
+	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height, DEPTH_16, DEPTH_MULTIPLE_PBOS, true);
 
 	// --------------------------------------------------
 	if (verbose) {

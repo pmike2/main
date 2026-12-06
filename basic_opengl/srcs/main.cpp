@@ -87,7 +87,7 @@ void key_up(SDL_Keycode key, time_point t) {
 void init() {
 	srand(time(NULL));
 
-	gl_sdl = new GLSDL("basic_opengl", MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, true, 32);
+	gl_sdl = new GLSDL("basic_opengl", MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, false, 32);
 	//screengl = new ScreenGL(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, GL_WIDTH, GL_HEIGHT);
 	fps_count = new FPSCount(gl_sdl->_window);
 	input_state = new InputState();
