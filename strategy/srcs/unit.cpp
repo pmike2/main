@@ -314,7 +314,7 @@ bool Unit::is_draw() {
 }
 
 
-bool Unit::is_life_draw() {
+bool Unit::is_draw_and_alive() {
 	return _unit_status != UNIT_DESTROYED && _hit_status != FINAL_HIT && _unit_status != UNIT_INACTIVE && _visible;
 }
 

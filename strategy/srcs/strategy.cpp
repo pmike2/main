@@ -1934,7 +1934,7 @@ void Strategy::update_unit_life() {
 	context->_n_pts = 0;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->is_life_draw()) {
+			if (unit->is_draw_and_alive()) {
 				context->_n_pts += 12;
 			}
 		}
@@ -1953,7 +1953,7 @@ void Strategy::update_unit_life() {
 	float * ptr = data;
 	for (auto & team : _map->_teams) {
 		for (auto & unit : team->_units) {
-			if (unit->is_life_draw()) {
+			if (unit->is_draw_and_alive()) {
 				pt_3d view_pos = pt_3d(_view_system->_world2camera * pt_4d(unit->_position, 1.0));
 				number x_size = unit->_type->_life_init * life_init_factor;
 				number unit_life_ratio = unit->_life / unit->_type->_life_init;
@@ -2497,7 +2497,7 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 				_view_system->_new_single_selection = false;
 				for (auto & unit : get_selected_team()->_units) {
 					unit->_selected = false;
-					if (unit->_unit_status == UNIT_UNDER_CONSTRUCTION || unit->_unit_status == UNIT_INACTIVE) {
+					if (!unit->is_draw_and_alive()) {
 						continue;
 					}
 					if (_view_system->single_selection_intersects_aabb(unit->_bbox->_aabb)) {
@@ -2509,7 +2509,7 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 				_view_system->_new_rect_selection = false;
 				for (auto & unit : get_selected_team()->_units) {
 					unit->_selected = false;
-					if (unit->_unit_status == UNIT_UNDER_CONSTRUCTION || unit->_unit_status == UNIT_INACTIVE) {
+					if (!unit->is_draw_and_alive()) {
 						continue;
 					}
 				
@@ -2578,7 +2578,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 		_cursor_hover_unit = NULL;
 		for (auto & team : _map->_teams) {
 			for (auto & unit : team->_units) {
-				if (!unit->is_life_draw()) {
+				if (!unit->is_draw_and_alive()) {
 					continue;
 				}
 				if (_view_system->pt_2d_intersects_aabb(_view_system->screen2gl(input_state->_x, input_state->_y), unit->_bbox->_aabb, _depth_read->_depth)) {
@@ -2645,11 +2645,9 @@ bool Strategy::key_down(InputState * input_state, SDL_Keycode key, time_point t)
 	}
 
 	if (key == SDLK_SPACE) {
-		//std::cout << _map->_path_finder->_inputs.size() << "\n";
-		//_map->_explosion_system->_configs["explosion1"]->DEBUG("../data/explosions/explosion1.json");
-		std::cout << _fow_ok << " ; " << _move_unit_ok << "\n";
 		return true;
 	}
+
 	return false;
 }
 
@@ -2661,4 +2659,3 @@ bool Strategy::key_up(InputState * input_state, SDL_Keycode key, time_point t) {
 
 	return true;
 }
-
