@@ -146,7 +146,7 @@ Strategy::Strategy(GLSDL * gl_sdl, ScreenGL * screengl, time_point t) :
 	_scene_manager->anim();
 
 	// DEPTH_16 est le seul qui ne cause pas un délai de plusieurs ms ?
-	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height, DEPTH_16, DEPTH_MULTIPLE_PBOS, false);
+	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height, DEPTH_16, DEPTH_SYNC, false);
 
 	// --------------------------------------------------
 	if (verbose) {
@@ -850,7 +850,6 @@ void Strategy::draw(InputState * input_state) {
 	draw_elevation_depth(_view_system);
 	_depth_read->end_draw_in_texture();
 	_depth_read->get(input_state->_x, input_state->_y);
-	//std::cout << _depth_read->_depth << "\n";
 
 	// dessin écran ------------------------------------
 	_gl_sdl->clear();

@@ -1,3 +1,14 @@
+/*
+
+Lecture depth dans buffer OpenGL
+
+https://www.songho.ca/opengl/gl_pbo.html
+https://gamedev.stackexchange.com/questions/169731/glreadpixels-with-gl-depth-component-into-pbo-is-slow
+https://wikis.khronos.org/opengl/Image_Format#Depth_formats
+https://stackoverflow.com/questions/18006299/quickly-read-values-from-the-depth-buffer
+
+*/
+
 #ifndef DEPTH_READ_H
 #define DEPTH_READ_H
 
