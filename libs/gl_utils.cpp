@@ -59,7 +59,7 @@ GLSDL::GLSDL() {
 }
 
 
-GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampling, float point_size, glm::vec4 background_color) : 
+GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampling, uint depth_size, float point_size, glm::vec4 background_color) : 
 	_width(width), _height(height)
 {
 	SDL_Init(SDL_INIT_EVERYTHING);
@@ -71,10 +71,7 @@ GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampli
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1); // 2, 3 font une seg fault
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 	SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
-	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 32);
-	int actual_bits;
-	SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &actual_bits);
-	std::cout << actual_bits << "\n";
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depth_size);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 	// pour faire du multisampling (suppression aliasing)
 	if (multisampling) {
@@ -86,6 +83,12 @@ GLSDL::GLSDL(std::string window_title, uint width, uint height, bool multisampli
 	_main_context = SDL_GL_CreateContext(_window);
 
 	//gl_versions();
+
+	int actual_depth_size;
+	bool x = SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &actual_depth_size);
+	if (actual_depth_size != depth_size) {
+		std::cout << "WARNING : requested depth size = " << depth_size << " ; actual depth size = " << actual_depth_size << "\n";
+	}
 
 	glClearColor(background_color.r, background_color.g, background_color.b, background_color.a);
 

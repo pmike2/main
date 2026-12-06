@@ -840,7 +840,7 @@ void Strategy::draw(InputState * input_state) {
 	draw_elevation(_view_system, false);
 	_depth_read->end_draw_in_texture();
 	_depth_read->get(input_state->_x, input_state->_y);
-	std::cout << _depth_read->_depth << "\n";
+	//std::cout << _depth_read->_depth << "\n";
 
 	// dessin écran ------------------------------------
 	_gl_sdl->clear();

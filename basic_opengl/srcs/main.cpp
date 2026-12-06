@@ -87,7 +87,7 @@ void key_up(SDL_Keycode key, time_point t) {
 void init() {
 	srand(time(NULL));
 
-	gl_sdl = new GLSDL("basic_opengl", MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, true);
+	gl_sdl = new GLSDL("basic_opengl", MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, true, 32);
 	//screengl = new ScreenGL(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, GL_WIDTH, GL_HEIGHT);
 	fps_count = new FPSCount(gl_sdl->_window);
 	input_state = new InputState();
@@ -111,7 +111,7 @@ void init() {
 	
 	gl_draw_manager->set_data("test", 6, data);
 
-	depth_read = new DepthRead(gl_draw_manager, MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT);
+	depth_read = new DepthRead(gl_draw_manager, MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, DEPTH_32, DEPTH_MULTIPLE_PBOS);
 }
 
 
@@ -139,7 +139,7 @@ void draw() {
 
 void anim(time_point t) {
 	depth_read->get(input_state->_x, input_state->_y);
-	std::cout << "depth = " << depth_read->_depth << "\n";
+	//std::cout << "depth = " << depth_read->_depth << "\n";
 }
 
 
