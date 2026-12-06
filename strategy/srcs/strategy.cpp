@@ -145,7 +145,7 @@ Strategy::Strategy(GLSDL * gl_sdl, ScreenGL * screengl, time_point t) :
 
 	_scene_manager->anim();
 
-	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height);
+	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height, DEPTH_16, DEPTH_SYNC);
 
 	// --------------------------------------------------
 	if (verbose) {
@@ -2518,7 +2518,7 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 	//_depth_read->get(input_state->_x, input_state->_y);
 	//std::cout << _depth_read->_depth << "\n";
-	return true;
+	//return true;
 	
 	if (_view_system->mouse_motion(input_state, t)) {
 		return true;

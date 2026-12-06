@@ -10,7 +10,7 @@
 
 
 const uint DEFAULT_TEX_SIZE = 1024;
-const uint N_PBOS = 1;
+const uint N_PBOS = 2;
 
 enum DEPTH_NBITS {DEPTH_16, DEPTH_24, DEPTH_32};
 enum DEPTH_READ_MODE {DEPTH_SYNC, DEPTH_MULTIPLE_PBOS};
@@ -18,7 +18,7 @@ enum DEPTH_READ_MODE {DEPTH_SYNC, DEPTH_MULTIPLE_PBOS};
 
 struct DepthRead {
 	DepthRead();
-	DepthRead(GLDrawManager * gl_draw_manager, uint window_width, uint window_height, DEPTH_NBITS depth_nbits, DEPTH_READ_MODE mode, uint tex_size = DEFAULT_TEX_SIZE);
+	DepthRead(GLDrawManager * gl_draw_manager, uint window_width, uint window_height, DEPTH_NBITS depth_nbits, DEPTH_READ_MODE mode, bool verbose = false, uint tex_size = DEFAULT_TEX_SIZE);
 	~DepthRead();
 	void start_draw_in_texture();
 	void end_draw_in_texture();
@@ -44,6 +44,8 @@ struct DepthRead {
 	GLenum _framebuffer_attachment;
 
 	DEPTH_READ_MODE _mode;
+
+	bool _verbose;
 };
 
 

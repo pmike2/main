@@ -111,7 +111,7 @@ void init() {
 	
 	gl_draw_manager->set_data("test", 6, data);
 
-	depth_read = new DepthRead(gl_draw_manager, MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, DEPTH_32, DEPTH_MULTIPLE_PBOS);
+	depth_read = new DepthRead(gl_draw_manager, MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, DEPTH_16, DEPTH_SYNC, true);
 }
 
 

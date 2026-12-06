@@ -6,8 +6,9 @@ DepthRead::DepthRead() {
 }
 
 
-DepthRead::DepthRead(GLDrawManager * gl_draw_manager, uint window_width, uint window_height, DEPTH_NBITS depth_nbits, DEPTH_READ_MODE mode, uint tex_size) :
-	_gl_draw_manager(gl_draw_manager), _window_width(window_width), _window_height(window_height), _tex_width(tex_size), _depth_nbits(depth_nbits), _mode(mode),
+DepthRead::DepthRead(GLDrawManager * gl_draw_manager, uint window_width, uint window_height, DEPTH_NBITS depth_nbits, DEPTH_READ_MODE mode, bool verbose, uint tex_size) :
+	_gl_draw_manager(gl_draw_manager), _window_width(window_width), _window_height(window_height), _tex_width(tex_size), 
+	_depth_nbits(depth_nbits), _mode(mode), _verbose(verbose),
 	_read_sync(0), _depth(0.0), _pbo_idx(0)
 {
 	glPixelStorei( GL_PACK_ALIGNMENT, 1 );
@@ -51,8 +52,6 @@ DepthRead::DepthRead(GLDrawManager * gl_draw_manager, uint window_width, uint wi
 
 	glGenFramebuffers(1, &_fbo);
 	glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
-	//glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, _gl_draw_manager->_texture_pool->get_texture("depth_read_texture")->_id, 0);
-	//glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, _gl_draw_manager->_texture_pool->get_texture("depth_read_texture")->_id, 0);
 	glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, _framebuffer_attachment, GL_TEXTURE_2D, _gl_draw_manager->_texture_pool->get_texture("depth_read_texture")->_id, 0);
 	
 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -76,28 +75,25 @@ DepthRead::~DepthRead() {
 
 
 void DepthRead::get(uint x, uint y) {
-	bool verbose = true;
-
 	if (_mode == DEPTH_SYNC) {
 		if (_read_sync != 0) {
 			GLenum sync_status = glClientWaitSync(_read_sync, 0, 0);
 			if (sync_status == GL_ALREADY_SIGNALED || sync_status == GL_CONDITION_SATISFIED) {
-
 				if (_depth_nbits == DEPTH_16) {
 					unsigned short x;
 					glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, _buffer_size, &x);
-					std::cout << x << "\n";
+					_depth = x / 65536.0f; // 2**16
 				}
 				else if (_depth_nbits == DEPTH_24) {
-					unsigned int x;
+					uint x;
 					glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, _buffer_size, &x);
-					std::cout << x << "\n";
+					x = x >> 8; // suppression 8 bits STENCIL
+					_depth = x / 16777215.0f; // 2**24
 				}
 				else if (_depth_nbits == DEPTH_32) {
-					float x;
-					glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, _buffer_size, &x);
-					std::cout << "value = " << x << "\n";
+					glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, _buffer_size, &_depth);
 				}
+
 				_read_sync = 0;
 			}
 		}
@@ -125,44 +121,34 @@ void DepthRead::get(uint x, uint y) {
 		glBindFramebuffer(GL_FRAMEBUFFER, _fbo);
 
 		glBindBuffer(GL_PIXEL_PACK_BUFFER, _pbos[_pbo_idx]);
-		//glBufferData(GL_PIXEL_PACK_BUFFER, 4, 0, GL_STREAM_READ);
 		glBufferData(GL_PIXEL_PACK_BUFFER, _buffer_size, 0, GL_STREAM_READ);
 		_begin = std::chrono::steady_clock::now();
 		glReadPixels(x, _window_height - y, 1, 1, _format, _type, 0);
-		//glReadPixels(x, _window_height - y, 1, 1, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, 0);
 		
 		_end = std::chrono::steady_clock::now();
 
 		glBindBuffer(GL_PIXEL_PACK_BUFFER, _pbos[next_pbo_idx]);
 		//glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, 4, &_depth); // + lent que glMapBuffer
 		
-		//float * ptr = (float *)glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY);
 		if (_depth_nbits == DEPTH_16) {
 			unsigned short * ptr = (unsigned short *)glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY);
 			if (ptr) {
-				//_depth = *ptr;
-				//uint x = *ptr >> 8;
-				//uint32_t mask = (~0u) >> 8;
-				//x = x & mask;
-				std::cout << *ptr << "\n";
+				_depth = *ptr / 65536.0f; // 2**16
 				glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
 			}
 		}
 		else if (_depth_nbits == DEPTH_24) {
 			unsigned int * ptr = (unsigned int *)glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY);
 			if (ptr) {
-				//_depth = *ptr;
-				//uint x = *ptr >> 8;
-				//uint32_t mask = (~0u) >> 8;
-				//x = x & mask;
-				std::cout << *ptr << "\n";
+				*ptr = *ptr >> 8; // suppression 8 bits STENCIL
+				_depth = *ptr / 16777215.0f; // 2**24
 				glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
 			}
 		}
 		if (_depth_nbits == DEPTH_32) {
 			float * ptr = (float *)glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY);
 			if (ptr) {
-				std::cout << *ptr << "\n";
+				_depth = *ptr;
 				glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
 			}
 		}
@@ -176,8 +162,9 @@ void DepthRead::get(uint x, uint y) {
 		}
 	}
 
-	if (verbose) {
+	if (_verbose) {
 		std::cout << "glReadPixels time = " << std::chrono::duration_cast<std::chrono::milliseconds>(_end - _begin).count() << " ms\n";
+		std::cout << "depth = " << _depth << "\n";
 	}
 }
 
