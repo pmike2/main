@@ -31,7 +31,7 @@ struct DepthRead {
 	uint _window_width, _window_height;
 	uint _tex_width, _tex_height;
 	GLsync _read_sync;
-	float _depth;
+	number _depth;
 	uint _pbo_idx;
 	std::chrono::steady_clock::time_point _begin;
 	std::chrono::steady_clock::time_point _end;

@@ -102,8 +102,8 @@ Elevation::Elevation(pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, fs biom
 	}
 
 	_n_pts = 6 * (_n_ligs - 1) * (_n_cols - 1);
-	_n_attrs_per_pts = 13;
-	_data = new float[_n_pts * _n_attrs_per_pts];
+	_data = new float[_n_pts * 13];
+	_data_depth = new float[_n_pts * 3];
 
 	uint diffuse_texture_idx = 0;
 	for (auto & json_path : std::filesystem::directory_iterator(biome_dir)) {
@@ -121,6 +121,7 @@ Elevation::Elevation(pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, fs biom
 
 Elevation::~Elevation() {
 	delete[] _data;
+	delete[] _data_depth;
 	for (auto & biome : _biomes) {
 		delete biome;
 	}
@@ -604,21 +605,14 @@ void Elevation::update_data() {
 
 
 void Elevation::update_data(int col_min, int col_max, int lig_min, int lig_max) {
-	//std::cout << col_min << " ; " << col_max << " ; " << lig_min << " ; " << lig_max << "\n";
 	uint idx_tris[6] = {0, 1, 2, 0, 2, 3};
 	
 	for (int lig = lig_min; lig < lig_max; ++lig) {
 		for (int col = col_min; col < col_max; ++col) {
 			// attention on ne peut pas utiliser col_lig2id ici
 			float * ptr = _data + (13 * 6) * ((_n_cols - 1) * lig + col);
+			float * ptr_depth = _data_depth + (3 * 6) * ((_n_cols - 1) * lig + col);
 
-			/*number eps = 0.1;
-			pt_3d pts[4] = {
-				col_lig2pt_3d(col, lig) + pt_3d(eps, eps, 0.0),
-				col_lig2pt_3d(col + 1, lig) + pt_3d(-eps, eps, 0.0),
-				col_lig2pt_3d(col + 1, lig + 1) + pt_3d(-eps, -eps, 0.0),
-				col_lig2pt_3d(col, lig + 1) + pt_3d(eps, -eps, 0.0)
-			};*/
 			pt_3d pts[4] = {
 				col_lig2pt_3d(col, lig),
 				col_lig2pt_3d(col + 1, lig),
@@ -644,7 +638,6 @@ void Elevation::update_data(int col_min, int col_max, int lig_min, int lig_max) 
 				number alti = pts[idx_tris[i]].z;
 				glm::vec4 color = alti2color(alti);
 				uint diffuse_texture_idx = alti2diffuse_texture_idx(alti);
-				//std::cout << diffuse_texture_idx << "\n";
 
 				ptr[0] = float(pts[idx_tris[i]].x);
 				ptr[1] = float(pts[idx_tris[i]].y);
@@ -661,6 +654,12 @@ void Elevation::update_data(int col_min, int col_max, int lig_min, int lig_max) 
 				ptr[12] = float(diffuse_texture_idx);
 
 				ptr += 13;
+
+				ptr_depth[0] = float(pts[idx_tris[i]].x);
+				ptr_depth[1] = float(pts[idx_tris[i]].y);
+				ptr_depth[2] = float(pts[idx_tris[i]].z);
+				
+				ptr_depth += 3;
 			}
 		}
 	}

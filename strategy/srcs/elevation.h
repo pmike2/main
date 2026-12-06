@@ -118,8 +118,8 @@ struct Elevation : public GraphGrid {
 
 
 	float * _data;
+	float * _data_depth;
 	uint _n_pts;
-	uint _n_attrs_per_pts;
 	std::vector<Biome *> _biomes;
 };
 

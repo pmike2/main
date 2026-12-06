@@ -29,7 +29,7 @@ char * load_source(const char * filename);
 GLuint load_shader(GLenum type, const char * filename);
 
 // création programme
-GLuint create_prog(fs vs_path, fs fs_path, fs gs_path="");
+GLuint create_prog(fs vs_path, fs fs_path="", fs gs_path="");
 
 // récupération des uniforms et des attributs d'un programme
 std::vector<GLDrawContextUniform *> active_uniforms(GLuint prog);

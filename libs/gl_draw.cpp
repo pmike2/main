@@ -174,15 +174,21 @@ GLuint load_shader(GLenum type, const char * filename) {
 
 
 GLuint create_prog(fs vs_path, fs fs_path, fs gs_path) {
-	GLuint vs= load_shader(GL_VERTEX_SHADER  , vs_path.string().c_str());
-	GLuint fs= load_shader(GL_FRAGMENT_SHADER, fs_path.string().c_str());
-	GLuint prog= glCreateProgram();
-	glAttachShader(prog, fs);
+	GLuint prog = glCreateProgram();
+
+	GLuint vs = load_shader(GL_VERTEX_SHADER  , vs_path.string().c_str());
 	glAttachShader(prog, vs);
+
+	if (fs_path!= "") {
+		GLuint fs = load_shader(GL_FRAGMENT_SHADER, fs_path.string().c_str());
+		glAttachShader(prog, fs);
+	}
+
 	if (gs_path!= "") {
 		GLuint gs= load_shader(GL_GEOMETRY_SHADER, gs_path.string().c_str());
 		glAttachShader(prog, gs);
 	}
+
 	glLinkProgram(prog);
 
 	return prog;
@@ -1217,17 +1223,22 @@ GLDrawManager::GLDrawManager(fs json_path) : _verbose(false) {
 		fs vert = shader;
 		fs frag = shader.parent_path() / (shader_name + ".frag");
 		fs geom = shader.parent_path() / (shader_name + ".geom");
-		if (!std::filesystem::is_regular_file(vert) || !std::filesystem::is_regular_file(frag)) {
-			std::cerr << "GLDrawManager : " << vert << " et/ou " << frag << " n'existe pas.\n";
+
+		// le vertex shader est le seul qui soit absolument nécessaire
+		if (!std::filesystem::is_regular_file(vert)) {
+			std::cerr << "GLDrawManager : " << vert << " n'existe pas.\n";
 			return;
 		}
 
-		if (std::filesystem::is_regular_file(geom)) {
-			progs[shader_name] = create_prog(vert, frag, geom);
+		if (!std::filesystem::is_regular_file(frag)) {
+			frag = "";
 		}
-		else {
-			progs[shader_name] = create_prog(vert, frag);
+
+		if (!std::filesystem::is_regular_file(geom)) {
+			geom = "";
 		}
+
+		progs[shader_name] = create_prog(vert, frag, geom);
 
 		check_gl_error();
 	}

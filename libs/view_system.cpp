@@ -920,23 +920,19 @@ void ViewSystem::update_selection_norms() {
 }
 
 
-bool ViewSystem::pt_2d_intersects_aabb(pt_2d pt, AABB * aabb, number depth, bool check_depth) {
+bool ViewSystem::pt_2d_intersects_aabb(pt_2d pt, AABB * aabb, number depth) {
 	pt_2d click_world = screen2world(pt, 0.0);
 	number t_hit;
-	//std::cout << glm_to_string(pt) << " ; " << glm_to_string(click_world) << " ; " << *aabb << "\n";
-	bool intersect = ray_intersects_aabb(_eye, pt_3d(click_world, 0.0)- _eye, aabb, t_hit);
+	bool intersect = ray_intersects_aabb(_eye, pt_3d(click_world, 0.0) - _eye, aabb, t_hit);
 	if (!intersect) {
 		return false;
 	}
 
-	if (!check_depth) {
+	if (depth < 0.0) {
 		return true;
 	}
 
 	glm::uvec2 screen_coords = gl2screen(pt);
-	//float buffer_depth;
-	// attention au height - y
-	//glReadPixels(screen_coords.x, _screen_height - screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
 	number world_depth = depthbuffer2world(depth);
 	if (abs(abs(world_depth) - t_hit) < 40.0) {
 		return true;
@@ -946,7 +942,7 @@ bool ViewSystem::pt_2d_intersects_aabb(pt_2d pt, AABB * aabb, number depth, bool
 }
 
 
-bool ViewSystem::single_selection_intersects_aabb(AABB * aabb, bool check_depth) {
+bool ViewSystem::single_selection_intersects_aabb(AABB * aabb, number depth) {
 	/*pt_2d click_world= screen2world(_rect_select->_gl_origin, 0.0);
 	number t_hit;
 	bool intersect= ray_intersects_aabb(_eye, pt_3d(click_world, 0.0)- _eye, aabb, t_hit);
@@ -968,33 +964,30 @@ bool ViewSystem::single_selection_intersects_aabb(AABB * aabb, bool check_depth)
 	}
 
 	return false;*/
-	return pt_2d_intersects_aabb(_rect_select->_gl_origin, aabb, check_depth);
+	return pt_2d_intersects_aabb(_rect_select->_gl_origin, aabb, depth);
 }
 
 
-bool ViewSystem::single_selection_intersects_aabb_2d(AABB_2D * aabb_2d) {
+bool ViewSystem::single_selection_intersects_aabb_2d(AABB_2D * aabb_2d, number depth) {
 	AABB * aabb = new AABB(aabb_2d);
-	bool result = single_selection_intersects_aabb(aabb, false);
+	bool result = single_selection_intersects_aabb(aabb, depth);
 	delete aabb;
 	return result;
 }
 
 
-bool ViewSystem::rect_selection_intersects_bbox(BBox * bbox, number depth, bool check_depth) {
+bool ViewSystem::rect_selection_intersects_bbox(BBox * bbox, number depth) {
 	if (!intersects_bbox(bbox, true)) {
 		return false;
 	}
 
-	if (!check_depth) {
+	if (depth < 0.0) {
 		return true;
 	}
 
 	pt_3d center = 0.5 * (bbox->_aabb->_vmin + bbox->_aabb->_vmax);
 	pt_4d v = _world2clip * pt_4d(center, 1.0);
 	glm::uvec2 screen_coords = gl2screen(pt_2d(v.x / v.w, v.y / v.w));
-	//float buffer_depth;
-	// attention au height- y
-	//glReadPixels(screen_coords.x, _screen_height - screen_coords.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &buffer_depth);
 	number world_depth = depthbuffer2world(depth);
 	number t_hit = glm::distance(center, _eye);
 	if (abs(abs(world_depth) - t_hit)< 40.0) {

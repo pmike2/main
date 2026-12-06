@@ -79,6 +79,7 @@ public:
 	void draw_dash(std::string context_name, number dash_size, number gap_size, number thickness);
 	void draw_tree_stone(ViewSystem * view_system, bool fog_active);
 	void draw_elevation(ViewSystem * view_system, bool fog_active);
+	void draw_elevation_depth(ViewSystem * view_system);
 	void draw_lake(ViewSystem * view_system, bool fog_active);
 	void draw_river(ViewSystem * view_system, bool fog_active);
 	void draw_sea(ViewSystem * view_system, bool fog_active);

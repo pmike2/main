@@ -14,6 +14,7 @@
 		"debug" : {"shader" : "linear", "mode" : "GL_POINTS"},
 
 		"elevation" : {"shader" : "elevation", "mode" : "GL_TRIANGLES", "usage" : "GL_DYNAMIC_DRAW"},
+		"elevation_depth" : {"shader" : "elevation_depth", "mode" : "GL_TRIANGLES"},
 		"tree_stone" : {"shader" : "tree_stone", "mode" : "GL_TRIANGLES"},
 		"river" : {"shader" : "river", "mode" : "GL_TRIANGLES"},
 		"lake" : {"shader" : "lake", "mode" : "GL_TRIANGLES"},

@@ -145,7 +145,8 @@ Strategy::Strategy(GLSDL * gl_sdl, ScreenGL * screengl, time_point t) :
 
 	_scene_manager->anim();
 
-	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height, DEPTH_16, DEPTH_MULTIPLE_PBOS, true);
+	// DEPTH_16 est le seul qui ne cause pas un délai de plusieurs ms ?
+	_depth_read = new DepthRead(_gl_draw_manager, screengl->_screen_width, screengl->_screen_height, DEPTH_16, DEPTH_MULTIPLE_PBOS, false);
 
 	// --------------------------------------------------
 	if (verbose) {
@@ -580,7 +581,7 @@ void Strategy::draw_tree_stone(ViewSystem * view_system, bool fog_active) {
 
 
 void Strategy::draw_elevation(ViewSystem * view_system, bool fog_active) {
-	GLDrawContext * context= _gl_draw_manager->get_context("elevation");
+	GLDrawContext * context = _gl_draw_manager->get_context("elevation");
 	context->activate();
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
 	context->set_uniform("light_position", glm::value_ptr(LIGHT_POSITION));
@@ -601,6 +602,15 @@ void Strategy::draw_elevation(ViewSystem * view_system, bool fog_active) {
 	context->set_uniform("diffuse_strength", ELEVATION_LIGHTING_CONFIG._diffuse_strength);
 	context->set_uniform("specular_strength", ELEVATION_LIGHTING_CONFIG._specular_strength);
 	context->set_uniform("shininess", ELEVATION_LIGHTING_CONFIG._shininess);
+	context->draw();
+	context->deactivate();
+}
+
+
+void Strategy::draw_elevation_depth(ViewSystem * view_system) {
+	GLDrawContext * context = _gl_draw_manager->get_context("elevation_depth");
+	context->activate();
+	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(view_system->_world2clip)));
 	context->draw();
 	context->deactivate();
 }
@@ -837,7 +847,7 @@ void Strategy::draw(InputState * input_state) {
 
 	// dessin dans texture depth_read ------------------
 	_depth_read->start_draw_in_texture();
-	draw_elevation(_view_system, false);
+	draw_elevation_depth(_view_system);
 	_depth_read->end_draw_in_texture();
 	_depth_read->get(input_state->_x, input_state->_y);
 	//std::cout << _depth_read->_depth << "\n";
@@ -1722,11 +1732,13 @@ void Strategy::update_cursor() {
 
 
 void Strategy::update_elevation() {
-	GLDrawContext * context= _gl_draw_manager->get_context("elevation");
+	GLDrawContext * context_elevation = _gl_draw_manager->get_context("elevation");
+	context_elevation->_n_pts = _map->_elevation->_n_pts;
+	context_elevation->set_data(_map->_elevation->_data);
 
-	context->_n_pts = _map->_elevation->_n_pts;
-
-	context->set_data(_map->_elevation->_data);
+	GLDrawContext * context_elevation_depth = _gl_draw_manager->get_context("elevation_depth");
+	context_elevation_depth->_n_pts = _map->_elevation->_n_pts;
+	context_elevation_depth->set_data(_map->_elevation->_data_depth);
 }
 
 
@@ -2489,7 +2501,7 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 					if (unit->_unit_status == UNIT_UNDER_CONSTRUCTION || unit->_unit_status == UNIT_INACTIVE) {
 						continue;
 					}
-					if (_view_system->single_selection_intersects_aabb(unit->_bbox->_aabb, false)) {
+					if (_view_system->single_selection_intersects_aabb(unit->_bbox->_aabb)) {
 						unit->_selected = true;
 					}
 				}
@@ -2501,7 +2513,8 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 					if (unit->_unit_status == UNIT_UNDER_CONSTRUCTION || unit->_unit_status == UNIT_INACTIVE) {
 						continue;
 					}
-					if (_view_system->rect_selection_intersects_bbox(unit->_bbox, false)) {
+				
+					if (_view_system->rect_selection_intersects_bbox(unit->_bbox)) {
 						unit->_selected = true;
 					}
 				}
@@ -2515,11 +2528,7 @@ bool Strategy::mouse_button_up(InputState * input_state, time_point t) {
 }
 
 
-bool Strategy::mouse_motion(InputState * input_state, time_point t) {
-	//_depth_read->get(input_state->_x, input_state->_y);
-	//std::cout << _depth_read->_depth << "\n";
-	//return true;
-	
+bool Strategy::mouse_motion(InputState * input_state, time_point t) {	
 	if (_view_system->mouse_motion(input_state, t)) {
 		return true;
 	}
@@ -2531,7 +2540,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 		_cursor_hover_ihm = false;
 	}
 
-	_cursor_world_position = _view_system->screen2world_depth(input_state->_x, input_state->_y, number(_depth_read->_depth));
+	_cursor_world_position = _view_system->screen2world_depth(input_state->_x, input_state->_y, _depth_read->_depth);
 	//std::cout << glm_to_string(_cursor_world_position) << "\n";
 	if (_map->_elevation->in_boundaries(pt_2d(_cursor_world_position))) {
 		_cursor_in_world = true;
@@ -2539,7 +2548,6 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 	else {
 		_cursor_in_world = false;
 	}
-	return true;
 
 	std::vector<Unit *> selected_units = get_selected_team()->get_selected_units();
 
@@ -2554,7 +2562,7 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 		_add_unit_ok = get_selected_team()->add_unit_check(_map->_unit_types[_config->_add_unit_type], pt_2d(_cursor_world_position), _config->_fow_active, true);
 
 		_add_barrier_ok = get_selected_team()->add_barrier_check(_map->_barrier_types[_config->_add_barrier_type], pt_2d(_cursor_world_position), _config->_orientation, _config->_fow_active);
-		
+
 		_move_unit_ok = true;
 		if (selected_units.empty()) {
 			_move_unit_ok = false;
@@ -2571,10 +2579,10 @@ bool Strategy::mouse_motion(InputState * input_state, time_point t) {
 		_cursor_hover_unit = NULL;
 		for (auto & team : _map->_teams) {
 			for (auto & unit : team->_units) {
-				if (unit->_unit_status == UNIT_INACTIVE) {
+				if (!unit->is_life_draw()) {
 					continue;
 				}
-				if (_view_system->pt_2d_intersects_aabb(_view_system->screen2gl(input_state->_x, input_state->_y), unit->_bbox->_aabb, number(_depth_read->_depth))) {
+				if (_view_system->pt_2d_intersects_aabb(_view_system->screen2gl(input_state->_x, input_state->_y), unit->_bbox->_aabb, _depth_read->_depth)) {
 					_cursor_hover_unit = unit;
 					break;
 				}
