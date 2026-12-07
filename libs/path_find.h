@@ -43,16 +43,16 @@ struct GridMovingObjectType {
 struct GridMovingObject {
 	GridMovingObject();
 	GridMovingObject(GridMovingObjectType * type, pt_2d pos, pt_2d size);
-	void set_speed(number speed);
 	~GridMovingObject();
+	void set_speed(number speed);
 
 
+	uint _id;
 	GridMovingObjectType * _gmo_type;
 	AABB_2D * _aabb_gmo;
 	std::vector<uint> _path;
 	std::vector<number> _path_cost;
 	uint _idx_path;
-	uint _id;
 	std::vector<uint> _vertices;
 	GMO_STATUS _gmo_status;
 	time_point _t_wait;
@@ -89,6 +89,7 @@ struct PathFinder : public GraphGrid {
 	PathFinder(pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t);
 	~PathFinder();
 	void add_gmo_type(std::string name, std::map<std::string, number> vertex_cost, std::map<std::string, number> edge_cost);
+	void add_gmo_type(GridMovingObjectType * gmo_type);
 	GridMovingObjectType * get_gmo_type(std::string name);
 	PathFinderVertexData * get_vertex_data(uint id_vertex);
 	PathFinderEdgeData * get_edge_data(uint from , uint to);
@@ -130,6 +131,8 @@ struct PathFinder : public GraphGrid {
 	time_point _t_last_path_find;
 
 	static uint _next_gmo_id;
+
+	uint _debug;
 };
 
 

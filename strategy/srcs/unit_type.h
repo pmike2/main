@@ -21,8 +21,6 @@ struct UnitType : public GridMovingObjectType {
 	UnitType(fs json_path);
 	~UnitType();
 	pt_2d get_max_square_size();
-	//pt_2d get_size();
-	//number buffer_size();
 	friend std::ostream & operator << (std::ostream & os, UnitType & ut);
 	
 	
@@ -35,7 +33,6 @@ struct UnitType : public GridMovingObjectType {
 	uint _creation_duration;
 	bool _floats;
 	bool _flies;
-	//ObjData * _obj_data;
 	AnimatedObjModel * _model;
 	AmmoType * _ammo_type;
 	std::string _ammo_type_str;

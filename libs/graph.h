@@ -17,15 +17,11 @@
 #include "utile.h"
 
 
-//const number DEFAULT_VERTEX_WEIGHT = 0.0;
-const number DEFAULT_EDGE_WEIGHT = 0.0;
-
 
 struct GraphVertex;
 
 
 struct GraphEdge {
-	//number _weight;
 	void * _data = NULL;
 	GraphVertex * _start; //inutilisé pour l'instant mais peut être utile
 	GraphVertex * _end; //inutilisé pour l'instant mais peut être utile
@@ -34,7 +30,6 @@ struct GraphEdge {
 
 struct GraphVertex {
 	pt_3d _pos;
-	//number _weight;
 	std::unordered_map<uint, GraphEdge> _edges;
 	void * _data = NULL;
 };
@@ -54,7 +49,6 @@ struct Graph {
 	void remove_edge(uint i, uint j);
 	std::vector<uint> neighbors(uint i);
 	void clear();
-	//void reinit_weights();
 	friend std::ostream & operator << (std::ostream & os, Graph & g);
 
 
@@ -78,6 +72,8 @@ struct GraphGrid : public Graph {
 	bool in_boundaries(AABB_2D * aabb);
 
 	bool id_in_ids(uint id, const std::vector<uint> & ids);
+	bool is_conn4(uint id1, uint id2);
+	number distance(uint id1, uint id2);
 
 	int_pair id2col_lig(uint id);
 	uint col_lig2id(int col, int lig);
@@ -89,9 +85,9 @@ struct GraphGrid : public Graph {
 	uint pt2id(pt_2d pt);
 	uint pt2closest_id(pt_2d pt);
 	uint_pair pt2closest_edge(pt_2d pt);
-	std::pair<int_pair, int_pair> col_lig_min_max(uint id_center, uint size);
-	std::pair<int_pair, int_pair> aabb2col_lig_min_max(AABB_2D * aabb);
-	std::pair<int_pair, int_pair> aabb2col_lig_min_max_strict(AABB_2D * aabb);
+	int_quadruplet col_lig_min_max(uint id_center, uint size);
+	int_quadruplet aabb2col_lig_min_max(AABB_2D * aabb);
+	int_quadruplet aabb2col_lig_min_max_strict(AABB_2D * aabb);
 	
 	std::vector<uint_pair> edges_intersecting_segment(pt_2d pt1, pt_2d pt2);
 	bool is_edge_intersecting_segment(pt_2d pt1, pt_2d pt2, uint_pair edge);

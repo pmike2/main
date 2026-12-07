@@ -83,8 +83,8 @@ void Graph::remove_edge(uint i, uint j) {
 
 std::vector<uint> Graph::neighbors(uint i) {
 	std::vector<uint> result;
-	_it_e= _vertices[i]._edges.begin();
-	while (_it_e!= _vertices[i]._edges.end()) {
+	_it_e = _vertices[i]._edges.begin();
+	while (_it_e != _vertices[i]._edges.end()) {
 		result.push_back(_it_e->first);
 		_it_e++;
 	}
@@ -97,29 +97,12 @@ void Graph::clear() {
 }
 
 
-/*void Graph::reinit_weights() {
-	_it_v= _vertices.begin();
-	while (_it_v!= _vertices.end()) {
-		_it_v->second._weight= DEFAULT_EDGE_WEIGHT;
-		_it_v++;
-	}
-}*/
-
-
 std::ostream & operator << (std::ostream & os, Graph & g) {
 	os << "graph -----" << "\n";
 	os << "n_vertices = " << g._vertices.size() << "\n";
 	g._it_v= g._vertices.begin();
 	while (g._it_v!= g._vertices.end()) {
 		os << "vertex : id=" << g._it_v->first << " ; pos = " << glm::to_string(g._it_v->second._pos);
-		/*std::vector<uint> l= g.neighbors(g._it_v->first);
-		for (auto neighbor : l) {
-			std::cout << "\t-> " << neighbor;
-		}*/
-		/*std::cout << " ; edge weights = ";
-		for (auto edge : g._it_v->second._edges) {
-			std::cout << edge.second._weight << " ; ";
-		}*/
 		std::cout << "\n";
 
 		g._it_v++;
@@ -261,12 +244,30 @@ bool GraphGrid::id_in_ids(uint id, const std::vector<uint> & ids) {
 }
 
 
+bool GraphGrid::is_conn4(uint id1, uint id2) {
+	/*int_pair p1 = id2col_lig(id1);
+	int_pair p2 = id2col_lig(id2);
+	if (p1.first == p2.first || p1.second == p2.second) {
+		return true;
+	}*/
+	if (id2 == id1 - 1 || id2 == id1 + 1 || id2 == id1 + _n_cols || id2 == id1 - _n_cols) {
+		return true;
+	}
+	return false;
+}
+
+
+number GraphGrid::distance(uint id1, uint id2) {
+	return dist(id2pt_2d(id1), id2pt_2d(id2));
+}
+
+
 int_pair GraphGrid::id2col_lig(uint id) {
 	if (!in_boundaries(id)) {
 		std::cerr << "GraphGrid::id2col_lig : " << id << " hors grille\n";
-		return std::make_pair(0, 0);
+		return int_pair{0,0};
 	}
-	return std::make_pair(int(id % _n_cols), int(id/ _n_cols));
+	return int_pair{int(id % _n_cols), int(id / _n_cols)};
 }
 
 
@@ -326,11 +327,11 @@ pt_3d GraphGrid::id2pt_3d(uint id) {
 int_pair GraphGrid::pt2col_lig(pt_2d pt) {
 	if (!in_boundaries(pt)) {
 		std::cerr << "GraphGrid::pt2col_lig : " << glm::to_string(pt) << " hors grille\n";
-		return std::make_pair(0, 0);
+		return int_pair{0, 0};
 	}
 	int col= (int)(((pt.x- _origin.x)/ _size.x)* (number)(_n_cols- 1));
 	int lig= (int)(((pt.y- _origin.y)/ _size.y)* (number)(_n_ligs- 1));
-	return std::make_pair(uint(col), uint(lig));
+	return int_pair{col, lig};
 }
 
 
@@ -373,7 +374,7 @@ uint_pair GraphGrid::pt2closest_edge(pt_2d pt) {
 	}
 
 	std::vector<uint_pair> edges = edges_in_cell_containing_pt(pt);
-	uint_pair result(0, 0);
+	uint_pair result{0, 0};
 	number min_dist = 1e9;
 	for (auto & edge : edges) {
 		number dist = 0.0;
@@ -387,10 +388,10 @@ uint_pair GraphGrid::pt2closest_edge(pt_2d pt) {
 }
 
 
-std::pair<int_pair, int_pair> GraphGrid::col_lig_min_max(uint id_center, uint size) {
+int_quadruplet GraphGrid::col_lig_min_max(uint id_center, uint size) {
 	if (!in_boundaries(id_center)) {
 		std::cerr << "GraphGrid::col_lig_min_max : " << id_center << " hors grille\n";
-		return std::make_pair(std::make_pair(0, 0), std::make_pair(0, 0));
+		return int_quadruplet{0, 0, 0, 0};
 	}
 
 	int_pair col_lig = id2col_lig(id_center);
@@ -413,15 +414,15 @@ std::pair<int_pair, int_pair> GraphGrid::col_lig_min_max(uint id_center, uint si
 		lig_max = _n_ligs - 1;
 	}
 
-	return std::make_pair(std::make_pair(col_min, lig_min), std::make_pair(col_max, lig_max));
+	return int_quadruplet{col_min, lig_min, col_max, lig_max};
 }
 
 
 // version englobant le AABB
-std::pair<int_pair, int_pair> GraphGrid::aabb2col_lig_min_max(AABB_2D * aabb) {
+int_quadruplet GraphGrid::aabb2col_lig_min_max(AABB_2D * aabb) {
 	if (!aabb2d_intersects_aabb2d(aabb, _aabb)) {
 		std::cerr << "GraphGrid::aabb2col_lig_min_max : pas d'intersection entre " << *_aabb << " et " << *aabb << "\n";
-		return std::make_pair(std::make_pair(0, 0), std::make_pair(0, 0));
+		return int_quadruplet{0, 0, 0, 0};
 	}
 
 	pt_2d pt_min = aabb->_pos;
@@ -449,19 +450,19 @@ std::pair<int_pair, int_pair> GraphGrid::aabb2col_lig_min_max(AABB_2D * aabb) {
 	if (col_lig_max.second < _n_ligs - 1) {
 		col_lig_max.second++;
 	}
-	return std::make_pair(col_lig_min, col_lig_max);
+	return int_quadruplet{col_lig_min.first, col_lig_min.second, col_lig_max.first, col_lig_max.second};
 }
 
 
 // version stricte qui n'enblobe pas le AABB
-std::pair<int_pair, int_pair> GraphGrid::aabb2col_lig_min_max_strict(AABB_2D * aabb) {
-	std::pair<int_pair, int_pair> result = aabb2col_lig_min_max(aabb);
-	result.first.first++;
-	result.first.second++;
-	result.second.first--;
-	result.second.second--;
-	if (result.first.first > result.second.first || result.first.second > result.second.second) {
-		return std::make_pair(std::make_pair(-1, -1), std::make_pair(-1, -1));
+int_quadruplet GraphGrid::aabb2col_lig_min_max_strict(AABB_2D * aabb) {
+	int_quadruplet result = aabb2col_lig_min_max(aabb);
+	result.first++;
+	result.second++;
+	result.third--;
+	result.fourth--;
+	if (result.first > result.third || result.second > result.fourth) {
+		return int_quadruplet{-1, -1, -1, -1};
 	}
 	return result;
 }
@@ -491,20 +492,20 @@ std::vector<uint_pair> GraphGrid::edges_intersecting_segment(pt_2d pt1, pt_2d pt
 			pt_2d v3 = col_lig2pt_2d(col + 1, lig + 1);
 			pt_2d v4 = col_lig2pt_2d(col, lig + 1);
 			if (segment_intersects_segment(pt1, pt2, v1, v2, NULL)) {
-				result.push_back(std::make_pair(col_lig2id(col, lig), col_lig2id(col + 1, lig)));
-				result.push_back(std::make_pair(col_lig2id(col + 1, lig), col_lig2id(col, lig)));
+				result.push_back(uint_pair{col_lig2id(col, lig), col_lig2id(col + 1, lig)});
+				result.push_back(uint_pair{col_lig2id(col + 1, lig), col_lig2id(col, lig)});
 			}
 			if (segment_intersects_segment(pt1, pt2, v1, v3, NULL)) {
-				result.push_back(std::make_pair(col_lig2id(col, lig), col_lig2id(col + 1, lig + 1)));
-				result.push_back(std::make_pair(col_lig2id(col + 1, lig + 1), col_lig2id(col, lig)));
+				result.push_back(uint_pair{col_lig2id(col, lig), col_lig2id(col + 1, lig + 1)});
+				result.push_back(uint_pair{col_lig2id(col + 1, lig + 1), col_lig2id(col, lig)});
 			}
 			if (segment_intersects_segment(pt1, pt2, v1, v4, NULL)) {
-				result.push_back(std::make_pair(col_lig2id(col, lig), col_lig2id(col, lig + 1)));
-				result.push_back(std::make_pair(col_lig2id(col, lig + 1), col_lig2id(col, lig)));
+				result.push_back(uint_pair{col_lig2id(col, lig), col_lig2id(col, lig + 1)});
+				result.push_back(uint_pair{col_lig2id(col, lig + 1), col_lig2id(col, lig)});
 			}
 			if (segment_intersects_segment(pt1, pt2, v2, v4, NULL)) {
-				result.push_back(std::make_pair(col_lig2id(col + 1, lig), col_lig2id(col, lig + 1)));
-				result.push_back(std::make_pair(col_lig2id(col, lig + 1), col_lig2id(col + 1, lig)));
+				result.push_back(uint_pair{col_lig2id(col + 1, lig), col_lig2id(col, lig + 1)});
+				result.push_back(uint_pair{col_lig2id(col, lig + 1), col_lig2id(col + 1, lig)});
 			}
 		}
 	}
@@ -530,26 +531,26 @@ bool GraphGrid::is_edge_intersecting_segment(pt_2d pt1, pt_2d pt2, uint_pair edg
 std::vector<uint_pair> GraphGrid::edges_intersecting_aabb(AABB_2D * aabb) {
 	std::vector<uint_pair> result;
 
-	std::pair<int_pair, int_pair> col_lig_min_max = aabb2col_lig_min_max(aabb);
+	int_quadruplet col_lig_min_max = aabb2col_lig_min_max(aabb);
 
-	uint col_min = col_lig_min_max.first.first;
-	uint lig_min = col_lig_min_max.first.second;
-	uint col_max = col_lig_min_max.second.first;
-	uint lig_max = col_lig_min_max.second.second;
+	uint col_min = col_lig_min_max.first;
+	uint lig_min = col_lig_min_max.second;
+	uint col_max = col_lig_min_max.third;
+	uint lig_max = col_lig_min_max.fourth;
 	for (uint col=col_min; col<col_max; ++col) {
 		for (uint lig=lig_min; lig<lig_max; ++lig) {
 			if (lig > lig_min) {
-				result.push_back(std::make_pair(col_lig2id(col, lig), col_lig2id(col + 1, lig)));
-				result.push_back(std::make_pair(col_lig2id(col + 1, lig), col_lig2id(col, lig)));
+				result.push_back(uint_pair{col_lig2id(col, lig), col_lig2id(col + 1, lig)});
+				result.push_back(uint_pair{col_lig2id(col + 1, lig), col_lig2id(col, lig)});
 			}
 			if (col > col_min) {
-				result.push_back(std::make_pair(col_lig2id(col, lig), col_lig2id(col, lig + 1)));
-				result.push_back(std::make_pair(col_lig2id(col, lig + 1), col_lig2id(col, lig)));
+				result.push_back(uint_pair{col_lig2id(col, lig), col_lig2id(col, lig + 1)});
+				result.push_back(uint_pair{col_lig2id(col, lig + 1), col_lig2id(col, lig)});
 			}
-			result.push_back(std::make_pair(col_lig2id(col, lig), col_lig2id(col + 1, lig + 1)));
-			result.push_back(std::make_pair(col_lig2id(col + 1, lig + 1), col_lig2id(col, lig)));
-			result.push_back(std::make_pair(col_lig2id(col + 1, lig), col_lig2id(col, lig + 1)));
-			result.push_back(std::make_pair(col_lig2id(col, lig + 1), col_lig2id(col + 1, lig)));
+			result.push_back(uint_pair{col_lig2id(col, lig), col_lig2id(col + 1, lig + 1)});
+			result.push_back(uint_pair{col_lig2id(col + 1, lig + 1), col_lig2id(col, lig)});
+			result.push_back(uint_pair{col_lig2id(col + 1, lig), col_lig2id(col, lig + 1)});
+			result.push_back(uint_pair{col_lig2id(col, lig + 1), col_lig2id(col + 1, lig)});
 		}
 	}
 	return result;
@@ -572,8 +573,8 @@ std::vector<uint_pair> GraphGrid::edges_intersecting_bbox(BBox_2D * bbox) {
 				GraphVertex v = _vertices[id];
 				_it_e= v._edges.begin();
 				while (_it_e!= v._edges.end()) {
-					result.push_back(std::make_pair(id, _it_e->first));
-					result.push_back(std::make_pair(_it_e->first, id));
+					result.push_back(uint_pair{id, _it_e->first});
+					result.push_back(uint_pair{_it_e->first, id});
 					_it_e++;
 				}
 			}
@@ -619,7 +620,7 @@ std::vector<uint_pair> GraphGrid::edges_in_cell_containing_pt(pt_2d pt, bool onl
 	for (auto & offset : offsets) {
 		uint id1 = col_lig2id(col_lig.first + offset[0], col_lig.second + offset[1]);
 		uint id2 = col_lig2id(col_lig.first + offset[2], col_lig.second + offset[3]);
-		result.push_back(std::make_pair(id1, id2));
+		result.push_back(uint_pair{id1, id2});
 	}
 
 	return result;
@@ -640,13 +641,13 @@ std::vector<uint> GraphGrid::vertices_in_cell_containing_pt(pt_2d pt) {
 std::vector<uint> GraphGrid::vertices_in_aabb(AABB_2D * aabb) {
 
 	// on prend la version stricte
-	//std::pair<int_pair, int_pair> col_lig_min_max = aabb2col_lig_min_max(aabb);
-	std::pair<int_pair, int_pair> col_lig_min_max = aabb2col_lig_min_max_strict(aabb);
+	//int_quadruplet col_lig_min_max = aabb2col_lig_min_max(aabb);
+	int_quadruplet col_lig_min_max = aabb2col_lig_min_max_strict(aabb);
 	
-	int col_min = col_lig_min_max.first.first;
-	int lig_min = col_lig_min_max.first.second;
-	int col_max = col_lig_min_max.second.first;
-	int lig_max = col_lig_min_max.second.second;
+	int col_min = col_lig_min_max.first;
+	int lig_min = col_lig_min_max.second;
+	int col_max = col_lig_min_max.third;
+	int lig_max = col_lig_min_max.fourth;
 
 	// cas où aabb2col_lig_min_max_strict renvoie du -1 car aabb ne contient aucun sommet
 	if (col_min == -1) {
@@ -720,32 +721,32 @@ std::vector<uint> GraphGrid::vertices_in_bbox(BBox_2D * bbox) {
 
 int_pair GraphGrid::next_direction(int_pair u) {
 	if (u.first == 1 && u.second == 0) {
-		return std::make_pair(1, 1);
+		return int_pair{1, 1};
 	}
 	else if (u.first == 1 && u.second == 1) {
-		return std::make_pair(0, 1);
+		return int_pair{0, 1};
 	}
 	else if (u.first == 0 && u.second == 1) {
-		return std::make_pair(-1, 1);
+		return int_pair{-1, 1};
 	}
 	else if (u.first == -1 && u.second == 1) {
-		return std::make_pair(-1, 0);
+		return int_pair{-1, 0};
 	}
 	else if (u.first == -1 && u.second == 0) {
-		return std::make_pair(-1, -1);
+		return int_pair{-1, -1};
 	}
 	else if (u.first == -1 && u.second == -1) {
-		return std::make_pair(0, -1);
+		return int_pair{0, -1};
 	}
 	else if (u.first == 0 && u.second == -1) {
-		return std::make_pair(1, -1);
+		return int_pair{1, -1};
 	}
 	else if (u.first == 1 && u.second == -1) {
-		return std::make_pair(1, 0);
+		return int_pair{1, 0};
 	}
 	
 	std::cerr << "GraphGrid::next_direction error : u = (" << u.first << " ; " << u.second << ")\n";
-	return std::make_pair(0, 0);
+	return int_pair{0, 0};
 }
 
 
@@ -795,7 +796,7 @@ Polygon2D * GraphGrid::ids2polygon(std::vector<uint> ids) {
 	
 	uint current_id = id_max_col;
 	uint last_id = 1e9;
-	int_pair current_direction = std::make_pair(1, 0);
+	int_pair current_direction = int_pair{1, 0};
 	const uint max_iter = 10000;
 	uint iter = 0;
 	
@@ -824,7 +825,7 @@ Polygon2D * GraphGrid::ids2polygon(std::vector<uint> ids) {
 			//if (std::find(ids.begin(), ids.end(), id_neighbor)!= ids.end()) {
 			if (id_in_ids(id_neighbor, pruned_ids)) {
 				int_pair neighbour_col_lig = id2col_lig(id_neighbor);
-				int_pair direction = std::make_pair(neighbour_col_lig.first - current_col_lig.first, neighbour_col_lig.second - current_col_lig.second);
+				int_pair direction = int_pair{neighbour_col_lig.first - current_col_lig.first, neighbour_col_lig.second - current_col_lig.second};
 				uint a = angle(current_direction, direction);
 				if (a < min_angle) {
 					min_angle = a;
@@ -857,10 +858,7 @@ Polygon2D * GraphGrid::pts2polygon(std::vector<pt_2d> pts) {
 			ids.push_back(id);
 		}
 	}
-	/*for (auto & id : ids) {
-		std::cout << id << " ; ";
-	}
-	std::cout << "\n";*/
+
 	return ids2polygon(ids);
 }
 

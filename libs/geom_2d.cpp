@@ -10,74 +10,6 @@
 #include "utile.h"
 
 
-pt_2d rot(pt_2d v, number alpha) {
-	return pt_2d(v.x * cos(alpha) - v.y * sin(alpha), v.x * sin(alpha) + v.y * cos(alpha));
-}
-
-
-number norm(pt_2d v) {
-	return sqrt(v.x * v.x + v.y * v.y);
-}
-
-
-number norm2(pt_2d v) {
-	return v.x * v.x + v.y * v.y;
-}
-
-
-pt_2d normalized(pt_2d v) {
-	return v / norm(v);
-}
-
-
-number scal(pt_2d u, pt_2d v) {
-	return u.x * v.x + u.y * v.y;
-}
-
-
-number determinant(pt_2d u, pt_2d v) {
-	return u.x * v.y - u.y * v.x;
-}
-
-
-pt_2d proj(pt_2d v2proj, pt_2d v_proj_on) {
-	pt_2d v_unit= normalized(v_proj_on);
-	number s= scal(v2proj, v_unit);
-	return s* v_unit;
-}
-
-
-number angle(pt_2d u, pt_2d v) {
-	return atan2(determinant(u, v), scal(u, v));
-}
-
-// angle -> matrice de rotation
-void rotation_float2mat(float rot, mat_2d & mat) {
-	// glm est en column-major order par défaut -> mat[col][row]
-	mat[0][0]= cos(rot);
-	mat[0][1]= sin(rot);
-	mat[1][0]= -sin(rot);
-	mat[1][1]= cos(rot);
-}
-
-
-// renvoie la norme de la composante z du prod vectoriel
-number cross2d(const pt_2d & v1, const pt_2d & v2) {
-	return v1.x* v2.y- v1.y* v2.x;
-}
-
-
-// est-ce que situé en pt_ref, regardant vers dir_ref, pt_test est à gauche
-bool is_left(const pt_2d & pt_ref, const pt_2d & dir_ref, const pt_2d & pt_test) {
-	return cross2d(pt_2d(pt_test- pt_ref), dir_ref)<= 0.0;
-}
-
-
-bool is_ccw(const pt_2d & pt1, const pt_2d & pt2, const pt_2d & pt3) {
-	return (pt2.x- pt1.x)* (pt3.y- pt1.y)- (pt3.x- pt1.x)* (pt2.y- pt1.y)> 0.0;
-}
-
-
 // cf https://en.wikipedia.org/wiki/Curve_orientation
 bool is_ccw(const std::vector<pt_2d> & pts) {
 	number xmin= 1e6;
@@ -104,6 +36,16 @@ bool is_ccw(const std::vector<pt_2d> & pts) {
 		idx_after= 0;
 	}
 	return is_ccw(pts[idx_before], pts[idx_min], pts[idx_after]);
+}
+
+
+// angle -> matrice de rotation
+void rotation_float2mat(float rot, mat_2d & mat) {
+	// glm est en column-major order par défaut -> mat[col][row]
+	mat[0][0]= cos(rot);
+	mat[0][1]= sin(rot);
+	mat[1][0]= -sin(rot);
+	mat[1][1]= cos(rot);
 }
 
 

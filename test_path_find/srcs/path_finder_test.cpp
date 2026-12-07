@@ -25,12 +25,19 @@ PathFinderTest::PathFinderTest() {
 }
 
 
-PathFinderTest::PathFinderTest(GLDrawManager * gl_draw_manager, ViewSystem * view_system, time_point t) :
-	_gl_draw_manager(gl_draw_manager), _view_system(view_system) 
-{
+PathFinderTest::PathFinderTest(ScreenGL * screengl, time_point t) {
+	_gl_draw_manager = new GLDrawManager("../data/draw_context.json");
+	
+	_view_system = new ViewSystem(screengl->_screen_width, screengl->_screen_height);
+	_view_system->set_2d(150.0);
+	_view_system->constraint_theta(0.0);
+	_view_system->constraint_phi(-1.0 * M_PI_2);
+	_view_system->constraint_rho(10.0, 10000.0);
+
+	_repere = new Repere(_gl_draw_manager, _view_system);
+
 	uint n_ligs = uint(GRID_SIZE.y / GRID_RESOLUTION.y) + 1;
 	uint n_cols = uint(GRID_SIZE.x / GRID_RESOLUTION.x) + 1;
-
 	_pf = new PathFinder(GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, t);
 
 	_pf->add_gmo_type("infantery",
@@ -43,14 +50,22 @@ PathFinderTest::PathFinderTest(GLDrawManager * gl_draw_manager, ViewSystem * vie
 		std::map<std::string, number>{{"flat", 5.0}, {"down", PATH_FIND_OBSTACLE_THRESH}, {"up", PATH_FIND_OBSTACLE_THRESH}}
 	);
 
-	_pf->set_all_vertex("land");
-	_pf->set_all_edges("flat");
+	_pf->set_vertex("land");
+	_pf->set_edge("flat");
 
-	_font = new Font(_gl_draw_manager, "../../fonts/Silom.ttf", 48, _view_system->_screengl);
+	_font = new Font(_gl_draw_manager, "../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
 
-	//randomize_edges();
+	pt_2d pt = GRID_ORIGIN + pt_2d(5.0);
+	pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
+	pt_2d size(1.5);
+	number speed = 0.04;
+	add_gmo("infantery", pt, size, speed);
+	_gmos[0]->_selected = true;
+
 	update();
+
+	goto_selected_gmos(dest);
 }
 
 
@@ -77,7 +92,7 @@ void PathFinderTest::delete_selected_gmos() {
 void PathFinderTest::goto_selected_gmos(pt_2d target) {
 	for (auto & gmo : _gmos) {
 		if (gmo->_selected) {
-			_pf->goto_gmo(gmo, target);
+			_pf->goto_gmo(gmo, target, true);
 		}
 	}
 }
@@ -138,7 +153,7 @@ void PathFinderTest::draw_gmos_path() {
 	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(_view_system->_world2clip)));
 	context->set_uniform("z", Z_GMO_PATH);
 	context->set_uniform("thickness", 6.0f);
-	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screengl->_screen_width), float(_view_system->_screengl->_screen_height))));
+	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screen_width), float(_view_system->_screen_height))));
 	context->draw();
 	context->deactivate();
 }
@@ -150,17 +165,14 @@ void PathFinderTest::draw_select() {
 	// pour que l'affichage du rectangle de sélection se fassent par dessus le reste
 	context->set_uniform("z", -1.0f);
 	context->set_uniform("thickness", 7.0f);
-	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screengl->_screen_width), float(_view_system->_screengl->_screen_height))));
+	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screen_width), float(_view_system->_screen_height))));
 	context->draw();
 	context->deactivate();
 }
 
 
 void PathFinderTest::draw() {
-	glViewport(0, 0, _view_system->_screengl->_screen_width, _view_system->_screengl->_screen_height);
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-	_view_system->draw();
+	_repere->draw();
 	draw_grid_centers();
 	draw_grid_edges();
 	draw_gmos();
@@ -174,7 +186,7 @@ void PathFinderTest::update_font() {
 	std::vector<Text3D> texts_3d;
 
 	for (auto & gmo : _gmos) {
-		texts_3d.push_back(Text3D(std::to_string(gmo->_id), glm::vec3(gmo->_aabb->_pos.x, gmo->_aabb->_pos.y, Z_FONT), 0.01, glm::vec4(0.7f, 0.6f, 0.5f, 1.0f)));
+		texts_3d.push_back(Text3D(std::to_string(gmo->_id), glm::vec3(gmo->_aabb_gmo->_pos.x, gmo->_aabb_gmo->_pos.y, Z_FONT), 0.01, glm::vec4(0.7f, 0.6f, 0.5f, 1.0f)));
 	}
 
 	_font->set_text(texts_3d);
@@ -344,12 +356,12 @@ void PathFinderTest::update_gmos() {
 
 	for (auto & gmo : _gmos) {
 		pt_2d pts[6] = {
-			gmo->_aabb->_pos, gmo->_aabb->_pos + pt_2d(gmo->_aabb->_size.x, 0.0), gmo->_aabb->_pos + gmo->_aabb->_size,
-			gmo->_aabb->_pos, gmo->_aabb->_pos + gmo->_aabb->_size, gmo->_aabb->_pos + pt_2d(0.0, gmo->_aabb->_size.y)
+			gmo->_aabb_gmo->_pos, gmo->_aabb_gmo->_pos + pt_2d(gmo->_aabb_gmo->_size.x, 0.0), gmo->_aabb_gmo->_pos + gmo->_aabb_gmo->_size,
+			gmo->_aabb_gmo->_pos, gmo->_aabb_gmo->_pos + gmo->_aabb_gmo->_size, gmo->_aabb_gmo->_pos + pt_2d(0.0, gmo->_aabb_gmo->_size.y)
 		};
 		
 		glm::vec4 color;
-		float alpha = 0.3;
+		float alpha = 0.5;
 		if (gmo->_selected) {
 			color = glm::vec4(1.0, 1.0, 0.0, alpha);
 		}
@@ -488,7 +500,7 @@ bool PathFinderTest::mouse_button_up(InputState * input_state, time_point t) {
 		_view_system->_new_single_selection= false;
 		for (auto & gmo : _gmos) {
 			gmo->_selected = false;
-			if (_view_system->single_selection_intersects_aabb_2d(gmo->_aabb)) {
+			if (_view_system->single_selection_intersects_aabb_2d(gmo->_aabb_gmo)) {
 				gmo->_selected = true;
 			}
 		}
@@ -497,7 +509,7 @@ bool PathFinderTest::mouse_button_up(InputState * input_state, time_point t) {
 		_view_system->_new_rect_selection= false;
 		for (auto & gmo : _gmos) {
 			gmo->_selected = false;
-			if (_view_system->intersects_aabb_2d(gmo->_aabb, true)) {
+			if (_view_system->intersects_aabb_2d(gmo->_aabb_gmo, true)) {
 				gmo->_selected = true;
 			}
 		}
@@ -541,7 +553,8 @@ bool PathFinderTest::key_down(InputState * input_state, SDL_Keycode key, time_po
 		return true;
 	}
 	if (key == SDLK_c) {
-		_pf->set_all_edges("");
+		_pf->set_edge("flat");
+		_pf->set_vertex("land");
 		return true;
 	}
 	if (key == SDLK_r) {

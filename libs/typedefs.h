@@ -13,6 +13,26 @@
 //#include <sparsehash/dense_hash_map>
 
 
+// remplace std::pair<> qui est trop lent
+struct IntPair {
+	int first;
+	int second;
+};
+
+struct UintPair {
+	unsigned int first;
+	unsigned int second;
+};
+
+
+struct IntQuadruplet {
+	int first;
+	int second;
+	int third;
+	int fourth;
+};
+
+
 using number = double;
 
 using pt_2d = glm::dvec2;
@@ -29,8 +49,12 @@ using time_point = std::chrono::system_clock::time_point;
 
 using uint = unsigned int;
 
-using int_pair = std::pair<int, int>;
-using uint_pair = std::pair<uint, uint>;
+//using int_pair = std::pair<int, int>;
+using int_pair = IntPair;
+//using uint_pair = std::pair<uint, uint>;
+using uint_pair = UintPair;
+
+using int_quadruplet = IntQuadruplet;
 
 using fs = std::filesystem::path;
 

@@ -59,20 +59,6 @@ pt_2d UnitType::get_max_square_size() {
 }
 
 
-/*pt_2d UnitType::get_size() {
-	number size_x = _obj_data->_aabb->_vmax.x - _obj_data->_aabb->_vmin.x;
-	number size_y = _obj_data->_aabb->_vmax.y - _obj_data->_aabb->_vmin.y;
-	return pt_2d(size_x, size_y);
-}
-
-
-number UnitType::buffer_size() {
-	// TODO : si trop permissif mettre 0.7071
-	pt_2d size = get_size();
-	return 0.5 * std::max(size.x, size.y);
-}*/
-
-
 std::ostream & operator << (std::ostream & os, UnitType & ut) {
 	os << "name = " << ut._name;
 	return os;

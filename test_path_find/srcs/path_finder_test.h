@@ -36,7 +36,7 @@ struct GMOTest : public GridMovingObject {
 
 struct PathFinderTest {
 	PathFinderTest();
-	PathFinderTest(GLDrawManager * gl_draw_manager, ViewSystem * view_system, time_point t);
+	PathFinderTest(ScreenGL * screengl, time_point t);
 	~PathFinderTest();
 
 	void add_gmo(std::string type_name, pt_2d pos, pt_2d size, number speed);
@@ -73,6 +73,7 @@ struct PathFinderTest {
 	GLDrawManager * _gl_draw_manager;
 	Font * _font;
 	ViewSystem * _view_system;
+	Repere * _repere;
 };
 
 

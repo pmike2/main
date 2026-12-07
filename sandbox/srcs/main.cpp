@@ -2,8 +2,10 @@
 
 #include <iostream>
 #include <string>
+#include <chrono>
 
 #include <glm/gtx/transform.hpp>
+#include <glm/glm.hpp>
 
 #include "typedefs.h"
 #include "bbox.h"
@@ -14,26 +16,22 @@
 
 
 int main() {
-	/*BBox * bbox = new BBox(pt_3d(-1.0), pt_3d(1.0));
-	std::vector<pt_3d> norms = bbox->normals();
-	for (auto & n : norms) {
-		std::cout << glm_to_string(n) << "\n";
-	}
-	delete bbox;*/
+	pt_2d p1(1.0, 2.0);
+	pt_2d p2(4.0, 7.0);
 
-	//quat const Q = glm::identity<quat>();
+	std::chrono::steady_clock::time_point begin, end;
 
-	/*quat q = glm::angleAxis(M_PI * 0.5, pt_3d(0.0, 0.0, 1.0));
-	pt_3d euler = glm::eulerAngles(q);
-	std::cout << glm_to_string(euler) << "\n";*/
+	begin = std::chrono::steady_clock::now();
+	number x = glm::distance(p1, p2);
+	end = std::chrono::steady_clock::now();
+	std::cout << "time = " << std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count() << "\n";
 
-	//std::string s = "test, test2, test3, perso, perso2";
-	std::string s = "test";
-	std::vector<std::string> l = split(s, ",");
-	for (auto & x : l) {
-		std::cout << "|" << x << "|";
-	}
-	std::cout << "\n";
+	begin = std::chrono::steady_clock::now();
+	//number y = sqrt((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y));
+	//number y = norm(p2 - p1);
+	number y = dist(p1, p2);
+	end = std::chrono::steady_clock::now();
+	std::cout << "time = " << std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count() << "\n";
 
 	return 0;
 }

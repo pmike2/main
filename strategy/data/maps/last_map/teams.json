@@ -7,48 +7,7 @@
                 0.0
             ],
             "name": "Team1",
-            "units": [
-                {
-                    "id": 3,
-                    "life": 30.0,
-                    "position": [
-                        -92.01597386322732,
-                        -199.98409587179043
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "infantery"
-                },
-                {
-                    "id": 4,
-                    "life": 200.0,
-                    "position": [
-                        -99.13213151878652,
-                        -210.21759510950716
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "tank"
-                },
-                {
-                    "id": 5,
-                    "life": 30.0,
-                    "position": [
-                        -87.73364364223332,
-                        -200.46783504703583
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "infantery"
-                },
-                {
-                    "id": 6,
-                    "life": 100.0,
-                    "position": [
-                        -172.74980756767977,
-                        -218.80960323865824
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "boat"
-                }
-            ]
+            "units": []
         },
         {
             "color": [
@@ -57,68 +16,7 @@
                 1.0
             ],
             "name": "Team2",
-            "units": [
-                {
-                    "id": 7,
-                    "life": 30.0,
-                    "position": [
-                        18.160000000000025,
-                        -33.120000000000005
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "infantery"
-                },
-                {
-                    "id": 8,
-                    "life": 200.0,
-                    "position": [
-                        -100.46913524048827,
-                        -190.6348586010969
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "tank"
-                },
-                {
-                    "id": 9,
-                    "life": 30.0,
-                    "position": [
-                        -92.38330734453952,
-                        -187.77996380312393
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "infantery"
-                },
-                {
-                    "id": 10,
-                    "life": 100.0,
-                    "position": [
-                        -208.3237703197695,
-                        -247.06762655678773
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "boat"
-                },
-                {
-                    "id": 11,
-                    "life": 100.0,
-                    "position": [
-                        -229.97653201630345,
-                        -356.1530928836213
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "submarine"
-                },
-                {
-                    "id": 12,
-                    "life": 50.0,
-                    "position": [
-                        -140.9897617504188,
-                        -266.62616696138156
-                    ],
-                    "status": "UNIT_WATCHING",
-                    "type": "helicopter"
-                }
-            ]
+            "units": []
         }
     ]
 }

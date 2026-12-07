@@ -1,3 +1,5 @@
+#include <chrono>
+
 #include "path_find.h"
 
 
@@ -124,6 +126,11 @@ void PathFinder::add_gmo_type(std::string name, std::map<std::string, number> ve
 }
 
 
+void PathFinder::add_gmo_type(GridMovingObjectType * gmo_type) {
+	_gmo_types.push_back(gmo_type);
+}
+
+
 GridMovingObjectType * PathFinder::get_gmo_type(std::string name) {
 	for (auto & gmot : _gmo_types) {
 		if (gmot->_name == name) {
@@ -148,14 +155,15 @@ PathFinderEdgeData * PathFinder::get_edge_data(uint from , uint to) {
 
 
 number PathFinder::cost(GridMovingObject * gmo, uint from, uint to) {
+	_debug++;
+
 	PathFinderEdgeData * edge_data = get_edge_data(from, to);
 	number result = gmo->_gmo_type->_edge_cost[edge_data->_type];
 
-	std::pair<int_pair, int_pair> clmm = col_lig_min_max(to, gmo->_n_grid_size);
-	//std::cout << clmm.first.first << " -> " << clmm.second.first << " ; " << clmm.first.second << " ->" << clmm.second.second << "\n";
 	bool obstacle = false;
-	for (int col=clmm.first.first; col<=clmm.second.first; ++col) {
-		for (int lig=clmm.first.second; lig<=clmm.second.second; ++lig) {
+	int_quadruplet clmm = col_lig_min_max(to, gmo->_n_grid_size);
+	for (int col=clmm.first; col<=clmm.third; ++col) {
+		for (int lig=clmm.second; lig<=clmm.fourth; ++lig) {
 			PathFinderVertexData * vertex_data = get_vertex_data(col_lig2id(col, lig));
 			if ((vertex_data->_gmo != NULL && vertex_data->_gmo != gmo) || (gmo->_gmo_type->_vertex_cost[vertex_data->_type] >= PATH_FIND_OBSTACLE_THRESH)) {
 				obstacle = true;
@@ -170,30 +178,27 @@ number PathFinder::cost(GridMovingObject * gmo, uint from, uint to) {
 	if (obstacle) {
 		result += PATH_FIND_OBSTACLE_THRESH;
 	}
-	
-	/*PathFinderVertexData * vfrom_data = get_vertex_data(from);
-	PathFinderVertexData * vto_data = get_vertex_data(to);
-	
-	if (
-		(vfrom_data->_id_gmo > 0 && vfrom_data->_id_gmo != id_gmo) ||
-		(vto_data->_id_gmo > 0 && vto_data->_id_gmo != id_gmo) ||
-		(vfrom_data->_obstacle == VERTEX_OBSTACLE) ||
-		(vto_data->_obstacle == VERTEX_OBSTACLE)
-	) {
-		result += OCCUPIED_EDGE;
-	}*/
+
+	if (!is_conn4(from, to)) {
+
+		// LENT !!!!!!!!!!!!!
+		//result *= 1.414; // sqrt(2)
+		//result += 1.0;
+	}
 
 	return result;
 }
 
 
 number PathFinder::heuristic(uint i, uint j) {
-	return glm::distance(_vertices[i]._pos, _vertices[j]._pos);
+	//return glm::distance(_vertices[i]._pos, _vertices[j]._pos);
+	return dist(_vertices[i]._pos, _vertices[j]._pos);
 }
 
 
 void PathFinder::path_find(PathFinderInput * input) {
 	bool verbose = false;
+	std::chrono::steady_clock::time_point begin, end;
 
 	auto frontier_cmp = [](std::pair<uint, number> x, std::pair<uint, number> y) { return x.second > y.second; };
 	std::priority_queue< std::pair<uint, number>, std::vector<std::pair<uint, number> >, decltype(frontier_cmp) > frontier(frontier_cmp);
@@ -212,6 +217,11 @@ void PathFinder::path_find(PathFinderInput * input) {
 	came_from[start] = start;
 	cost_so_far[start] = 0.0;
 
+	
+	begin = std::chrono::steady_clock::now();
+	_debug = 0;
+
+
 	while (!frontier.empty()) {
 		uint current = frontier.top().first;
 		frontier.pop();
@@ -223,13 +233,8 @@ void PathFinder::path_find(PathFinderInput * input) {
 		std::vector<uint> nexts = neighbors(current);
 
 		for (auto & next : nexts) {
-			//PathFinderVertexData * vertex_data = get_vertex_data(next);
-			/*if ((vertex_data->_id_gmo > 0 && vertex_data->_id_gmo != id_gmo) || vertex_data->_obstacle == VERTEX_OBSTACLE) {
-				continue;
-			}*/
-
 			number new_cost = cost_so_far[current] + cost(gmo, current, next);
-			if ((!cost_so_far.count(next)) || (new_cost< cost_so_far[next])) {
+			if ((!cost_so_far.count(next)) || (new_cost < cost_so_far[next])) {
 				cost_so_far[next] = new_cost;
 				came_from[next] = current;
 				//number priority = new_cost; // dijkstra
@@ -239,10 +244,8 @@ void PathFinder::path_find(PathFinderInput * input) {
 			}
 		}
 	}
-
-	/*if (!came_from.count(goal)) {
-		return false;
-	}*/
+	end = std::chrono::steady_clock::now();
+	std::cout << "time = " << std::chrono::duration_cast<std::chrono::milliseconds>(end - begin).count() << " ; n loop cost = " << _debug << "\n";
 
 	std::vector<uint> path_tmp;
 
@@ -282,42 +285,6 @@ void PathFinder::path_find(PathFinderInput * input) {
 		std::cout << "\n";
 	}
 }
-
-
-/*GridMovingObject * PathFinder::add_gmo(std::string gmo_type_name, pt_2d pt, number size) {
-	GridMovingObjectType * gmo_type = NULL;
-	for (auto & gmot : _gmo_types) {
-		if (gmot->_name == gmo_type_name) {
-			gmo_type = gmot;
-			break;
-		}
-	}
-	if (gmo_type == NULL) {
-		std::cerr << "PathFinder::add_gmo : " << gmo_type_name << " non reconnu\n";
-		return;
-	}
-
-	uint id = pt2closest_id(pt);
-	pt_2d center = id2pt_2d(id);
-	GridMovingObject * gmo = new GridMovingObject(gmo_type, center - 0.5 * pt_2d(size), pt_2d(size));
-	gmo->_id = _next_gmo_id++;
-	gmo->_n_grid_size = uint(size / _resolution.x);
-	_gmos.push_back(gmo);
-	update_gmo_grid(gmo);
-
-	return gmo;
-}
-
-
-GridMovingObject * PathFinder::get_gmo(uint id) {
-	for (auto & gmo : _gmos) {
-		if (gmo->_id == id) {
-			return gmo;
-		}
-	}
-	std::cerr << "PathFinderTest::get_gmo : id = " << id << " introuvable\n";
-	return NULL;
-}*/
 
 
 void PathFinder::init_gmo(GridMovingObject * gmo) {
@@ -621,7 +588,7 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 		}
 
 		else if (gmo->_gmo_status == GMO_WAITING) {
-			auto d_wait = std::chrono::duration_cast<std::chrono::milliseconds>(t- gmo->_t_wait).count();
+			auto d_wait = std::chrono::duration_cast<std::chrono::milliseconds>(t - gmo->_t_wait).count();
 			if (d_wait > WAIT_N_MS) {
 				gmo->_gmo_status = GMO_MOVING;
 				if (verbose) {
@@ -650,11 +617,22 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 				}
 			}
 
-			//pt_2d last = id2pt_2d(gmo->_path[gmo->_idx_path]);
-			//pt_2d direction = glm::normalize(next - last);
-			gmo->_direction = glm::normalize(next - gmo->_aabb_gmo->center());
+			/*if (gmo->_idx_path + 1 == gmo->_path.size() - 1) {
+				gmo->_direction = normalized(next - gmo->_aabb_gmo->center());
+			}
+			else {
+				pt_2d after_next = id2pt_2d(gmo->_path[gmo->_idx_path + 2]);
+				pt_2d direction_next = next - gmo->_aabb_gmo->center();
+				pt_2d direction_after_next = after_next - gmo->_aabb_gmo->center();
+				number dist_next = dist(next, gmo->_aabb_gmo->center());
+				number dist_after_next = dist(after_next, gmo->_aabb_gmo->center());
+				number full_dist_next = distance(gmo->_path[gmo->_idx_path], gmo->_path[gmo->_idx_path + 1]);
+				number k = dist_next / full_dist_next;
+				gmo->_direction = normalized(k * direction_next + (1.0 - k) * direction_after_next);
+			}*/
+			
+			gmo->_direction = normalized(next - gmo->_aabb_gmo->center());
 			gmo->_aabb_gmo->translate(gmo->_speed * gmo->_direction);
-			//std::cout << *gmo->_aabb_gmo << "\n";
 
 			update_gmo_grid(gmo);
 		}

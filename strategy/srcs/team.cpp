@@ -429,7 +429,7 @@ void Team::update_fow_unit(Unit * unit) {
 
 void Team::update_fow() {
 	for (auto & unit : _units) {
-		if (unit->_gmo_status == GMO_MOVING || unit->_unit_status == UNIT_WATCHING) {
+		if (unit->_gmo_status == GMO_MOVING && unit->is_draw_and_alive()) {
 			update_fow_unit(unit);
 		}
 	}

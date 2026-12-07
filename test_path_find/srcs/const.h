@@ -7,14 +7,14 @@
 #include "utile.h"
 
 
-const int MAIN_WIN_WIDTH= 1280;
-const int MAIN_WIN_HEIGHT= 1024;
-const float GL_WIDTH= 10.0f;
-const float GL_HEIGHT= GL_WIDTH* (float)(MAIN_WIN_HEIGHT)/ (float)(MAIN_WIN_WIDTH);
+const int MAIN_WIN_WIDTH = 1024;
+const int MAIN_WIN_HEIGHT = 1024;
+const float GL_WIDTH = 10.0f;
+const float GL_HEIGHT = GL_WIDTH * (float)(MAIN_WIN_HEIGHT) / (float)(MAIN_WIN_WIDTH);
 
-const pt_2d GRID_ORIGIN(-50.0, -50.0);
-const pt_2d GRID_SIZE(100.0, 100.0);
-const pt_2d GRID_RESOLUTION(1.0);
+const pt_2d GRID_ORIGIN(-500.0, -500.0);
+const pt_2d GRID_SIZE(1000.0, 1000.0);
+const pt_2d GRID_RESOLUTION(4.0);
 
 const number GRID_CENTER_SIZE_RATIO = 0.1;
 

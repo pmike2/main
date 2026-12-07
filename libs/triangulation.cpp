@@ -679,7 +679,7 @@ void Triangulation::add_constrained_edge(uint idx_edge) {
 		if (segment_intersects_segment(pt1_begin, pt1_end, pt2_begin, pt2_end, &result)) {
 			intersecting_triangle= triangle;
 			intersecting_edge= (idx_pt+ 1)% 3;
-			intersecting_edges.push_back(std::make_pair(triangle->_vertices[intersecting_edge], triangle->_vertices[(intersecting_edge+ 1)% 3]));
+			intersecting_edges.push_back(int_pair{triangle->_vertices[intersecting_edge], triangle->_vertices[(intersecting_edge+ 1)% 3]});
 			break;
 		}
 	}
@@ -709,7 +709,7 @@ void Triangulation::add_constrained_edge(uint idx_edge) {
 			intersecting_edge= (idx_pt+ 1)% 3;
 		}
 		
-		intersecting_edges.push_back(std::make_pair(intersecting_triangle->_vertices[intersecting_edge], intersecting_triangle->_vertices[(intersecting_edge+ 1)% 3]));
+		intersecting_edges.push_back(int_pair{intersecting_triangle->_vertices[intersecting_edge], intersecting_triangle->_vertices[(intersecting_edge+ 1)% 3]});
 	}
 
 	if (_verbose) {
@@ -746,8 +746,8 @@ void Triangulation::add_constrained_edge(uint idx_edge) {
 		Triangle * new_triangle_1= new Triangle();
 		Triangle * new_triangle_2= new Triangle();
 		swap_triangle(opposition, new_triangle_1, new_triangle_2);
-		uint idx_pt_1= opposition->_triangle_1->_vertices[(opposition->_edge_idx_1+ 2) % 3];
-		uint idx_pt_2= opposition->_triangle_2->_vertices[(opposition->_edge_idx_2+ 2) % 3];
+		int idx_pt_1= opposition->_triangle_1->_vertices[(opposition->_edge_idx_1+ 2) % 3];
+		int idx_pt_2= opposition->_triangle_2->_vertices[(opposition->_edge_idx_2+ 2) % 3];
 		delete_triangle(opposition->_triangle_1, true);
 		delete_triangle(opposition->_triangle_2, true);
 		insert_triangle(new_triangle_1, true);
@@ -758,13 +758,13 @@ void Triangulation::add_constrained_edge(uint idx_edge) {
 		pt_2d result;
 
 		if (segment_intersects_segment(pt1_begin, pt1_end, pt2_begin, pt2_end, &result, true)) {
-			intersecting_edges.push_back(std::make_pair(idx_pt_1, idx_pt_2));
+			intersecting_edges.push_back(int_pair{idx_pt_1, idx_pt_2});
 			if (_verbose) {
 				std::cout << "still intersects\n";
 			}
 		}
 		else {
-			new_edges.push_back(std::make_pair(idx_pt_1, idx_pt_2));
+			new_edges.push_back(int_pair{idx_pt_1, idx_pt_2});
 			if (_verbose) {
 				std::cout << "add to new edges\n";
 			}
@@ -794,13 +794,13 @@ void Triangulation::add_constrained_edge(uint idx_edge) {
 			Triangle * new_triangle_1= new Triangle();
 			Triangle * new_triangle_2= new Triangle();
 			swap_triangle(opposition, new_triangle_1, new_triangle_2);
-			uint idx_pt_1= opposition->_triangle_1->_vertices[(opposition->_edge_idx_1+ 2) % 3];
-			uint idx_pt_2= opposition->_triangle_2->_vertices[(opposition->_edge_idx_2+ 2) % 3];
+			int idx_pt_1= opposition->_triangle_1->_vertices[(opposition->_edge_idx_1+ 2) % 3];
+			int idx_pt_2= opposition->_triangle_2->_vertices[(opposition->_edge_idx_2+ 2) % 3];
 			delete_triangle(opposition->_triangle_1, true);
 			delete_triangle(opposition->_triangle_2, true);
 			insert_triangle(new_triangle_1, true);
 			insert_triangle(new_triangle_2, true);
-			new_edges.push_back(std::make_pair(idx_pt_1, idx_pt_2));
+			new_edges.push_back(int_pair{idx_pt_1, idx_pt_2});
 		}
 	}
 }

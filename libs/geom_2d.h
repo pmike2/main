@@ -21,20 +21,53 @@ const number THIRD= 1.0/ 3.0;
 const number EPSILON= 1e-6;
 
 
-// fonctions basiques
-pt_2d rot(pt_2d v, number alpha);
-number norm(pt_2d v);
-number norm2(pt_2d v);
-pt_2d normalized(pt_2d v);
-number scal(pt_2d u, pt_2d v);
-number determinant(pt_2d u, pt_2d v);
-pt_2d proj(pt_2d v2proj, pt_2d v_proj_on);
-number angle(pt_2d u, pt_2d v);
-void rotation_float2mat(float rot, mat_2d & mat);
-number cross2d(const pt_2d & v1, const pt_2d & v2);
-bool is_left(const pt_2d & pt_ref, const pt_2d & dir_ref, const pt_2d & pt_test);
-bool is_ccw(const pt_2d & pt1, const pt_2d & pt2, const pt_2d & pt3);
+// fonctions basiques ; static augmente considérablement la vitesse d'exécution
+
+static inline pt_2d rot(const pt_2d & v, number alpha) {
+	return pt_2d(v.x * cos(alpha) - v.y * sin(alpha), v.x * sin(alpha) + v.y * cos(alpha));
+}
+static inline number norm(const pt_2d & v) {
+	return sqrt(v.x * v.x + v.y * v.y);
+}
+static inline number norm2(const pt_2d & v) {
+	return v.x * v.x + v.y * v.y;
+}
+static inline number dist(const pt_2d & p1, const pt_2d & p2) {
+	return sqrt((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y));
+}
+static inline pt_2d normalized(const pt_2d & v) {
+	return v / sqrt(v.x * v.x + v.y * v.y);
+}
+static inline number scal(const pt_2d & u, const pt_2d & v) {
+	return u.x * v.x + u.y * v.y;
+}
+static inline number determinant(const pt_2d & u, const pt_2d & v) {
+	return u.x * v.y - u.y * v.x;
+}
+static inline pt_2d proj(const pt_2d & v2proj, const pt_2d & v_proj_on) {
+	pt_2d v_unit = normalized(v_proj_on);
+	number s = scal(v2proj, v_unit);
+	return s * v_unit;
+}
+static inline number angle(const pt_2d & u, const pt_2d & v) {
+	return atan2(determinant(u, v), scal(u, v));
+}
+// renvoie la norme de la composante z du prod vectoriel
+static inline number cross2d(const pt_2d & v1, const pt_2d & v2) {
+	return v1.x * v2.y - v1.y * v2.x;
+}
+// est-ce que situé en pt_ref, regardant vers dir_ref, pt_test est à gauche
+static inline bool is_left(const pt_2d & pt_ref, const pt_2d & dir_ref, const pt_2d & pt_test) {
+	return cross2d(pt_2d(pt_test - pt_ref), dir_ref) <= 0.0;
+}
+static inline bool is_ccw(const pt_2d & pt1, const pt_2d & pt2, const pt_2d & pt3) {
+	return (pt2.x - pt1.x) * (pt3.y - pt1.y) - (pt3.x - pt1.x) * (pt2.y - pt1.y) > 0.0;
+}
+
 bool is_ccw(const std::vector<pt_2d> & pts);
+
+// à supprimer ?
+void rotation_float2mat(float rot, mat_2d & mat);
 
 // tests AABB
 bool point_in_aabb2d(const pt_2d & pt, const AABB_2D * aabb);

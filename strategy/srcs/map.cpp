@@ -61,7 +61,8 @@ Map::Map(fs unit_types_dir, fs ammo_types_dir, fs elements_dir, fs explosion_dir
 		if (json_path.path().extension() == ".json") {
 			UnitType * unit_type = new UnitType(json_path);
 			_unit_types[unit_type->_name] = unit_type;
-			_path_finder->_gmo_types.push_back((GridMovingObjectType *)(unit_type));
+			//_path_finder->_gmo_types.push_back((GridMovingObjectType *)(unit_type));
+			_path_finder->add_gmo_type((GridMovingObjectType *)(unit_type));
 		}
 	}
 	
