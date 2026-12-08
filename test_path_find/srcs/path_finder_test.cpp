@@ -464,7 +464,7 @@ void PathFinderTest::update() {
 bool PathFinderTest::mouse_button_down(InputState * input_state, time_point t) {
 	if (input_state->_keys[SDLK_a]) {
 		pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
-		pt_2d size(1.5);
+		pt_2d size = GRID_RESOLUTION * 3.5;
 		number speed = 0.04;
 		add_gmo("infantery", pt, size, speed);
 		update_gmos();
@@ -472,7 +472,7 @@ bool PathFinderTest::mouse_button_down(InputState * input_state, time_point t) {
 	}
 	else if (input_state->_keys[SDLK_z]) {
 		pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
-		pt_2d size(5.0);
+		pt_2d size = GRID_RESOLUTION * 3.5;
 		number speed = 0.02;
 		add_gmo("boat", pt, size, speed);
 		update_gmos();
@@ -523,19 +523,19 @@ bool PathFinderTest::mouse_motion(InputState * input_state, time_point t) {
 	pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
 
 	if (input_state->_keys[SDLK_w]) {
-		_pf->set_edge(pt, 3.0, "flat");
+		_pf->set_edge(pt, GRID_RESOLUTION.x * 2.0, "flat");
 		return true;
 	}
 	if (input_state->_keys[SDLK_x]) {
-		_pf->set_edge(pt, 3.0, "up");
+		_pf->set_edge(pt, GRID_RESOLUTION.x * 2.0, "up");
 		return true;
 	}
 	if (input_state->_keys[SDLK_b]) {
-		_pf->set_vertex(pt, 3.0, "land");
+		_pf->set_vertex(pt, GRID_RESOLUTION.x * 2.0, "land");
 		return true;
 	}
 	if (input_state->_keys[SDLK_n]) {
-		_pf->set_vertex(pt, 3.0, "water");
+		_pf->set_vertex(pt, GRID_RESOLUTION.x * 2.0, "water");
 		return true;
 	}
 

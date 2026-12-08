@@ -192,7 +192,17 @@ number PathFinder::cost(GridMovingObject * gmo, uint from, uint to) {
 
 number PathFinder::heuristic(uint i, uint j) {
 	//return glm::distance(_vertices[i]._pos, _vertices[j]._pos);
-	return dist(_vertices[i]._pos, _vertices[j]._pos);
+	//return dist(_vertices[i]._pos, _vertices[j]._pos);
+	
+	// octile distance
+	number dx = abs(_vertices[i]._pos.x - _vertices[j]._pos.x);
+	number dy = abs(_vertices[i]._pos.y - _vertices[j]._pos.y);
+	if (dx > dy) {
+		return dx + 0.4142 * dy;
+	}
+	else {
+		return dy + 0.4142 * dx;
+	}
 }
 
 
@@ -237,9 +247,14 @@ void PathFinder::path_find(PathFinderInput * input) {
 			if ((!cost_so_far.count(next)) || (new_cost < cost_so_far[next])) {
 				cost_so_far[next] = new_cost;
 				came_from[next] = current;
+				
 				//number priority = new_cost; // dijkstra
 				//number priority = heuristic(next, goal); // greedy best first search
-				number priority = new_cost + heuristic(next, goal); // A *
+				//number priority = new_cost + heuristic(next, goal); // A *
+
+				// on multiplie par un facteur afin d'être + greedy, ce qui réduit le nombre de vertex visités
+				// avec le risque que parfois on a pas le chemin optimal
+				number priority = new_cost + 1.5 * heuristic(next, goal); // A *
 				frontier.emplace(next, priority);
 			}
 		}
