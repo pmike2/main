@@ -231,10 +231,12 @@ void PathFinder::path_find(PathFinderInput * input) {
 	begin = std::chrono::steady_clock::now();
 	_debug = 0;
 
+	std::set<uint> close_list;
 
 	while (!frontier.empty()) {
 		uint current = frontier.top().first;
 		frontier.pop();
+		close_list.insert(current);
 
 		if (current == goal) {
 			break;
@@ -243,6 +245,11 @@ void PathFinder::path_find(PathFinderInput * input) {
 		std::vector<uint> nexts = neighbors(current);
 
 		for (auto & next : nexts) {
+			// déjà visité
+			if (auto search = close_list.find(next); search != close_list.end()) {
+				continue;
+			}
+
 			number new_cost = cost_so_far[current] + cost(gmo, current, next);
 			if ((!cost_so_far.count(next)) || (new_cost < cost_so_far[next])) {
 				cost_so_far[next] = new_cost;

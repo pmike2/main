@@ -1,38 +1,173 @@
+
 #include <iostream>
-#include <string>
-#include <vector>
-#include <chrono>
 
-#include <glm/glm.hpp>
+#include <OpenGL/gl3.h>
 
+#include <SDL2/SDL.h>
+
+#define GLM_FORCE_RADIANS
+
+#include "repere.h"
 #include "utile.h"
-#include "path_find_hierarchical.h"
+#include "gl_utils.h"
+#include "input_state.h"
+#include "typedefs.h"
+#include "fps_count.h"
 
-using namespace std;
-using namespace std::chrono;
+#include "const.h"
+#include "path_finder_hpa_test.h"
 
 
-void test() {
-	glm::vec2 step_size(1.0f, 1.0f);
-	glm::uvec2 level0_dimensions(1000, 1000);
-	std::vector<glm::uvec2> cluster_sizes;
-	cluster_sizes.push_back(glm::uvec2(10, 10));
-	cluster_sizes.push_back(glm::uvec2(100, 100));
-	HPA * hpa= new HPA(step_size, level0_dimensions, cluster_sizes);
-	delete hpa;
+ScreenGL * screengl;
+GLSDL * gl_sdl;
+InputState * input_state;
+FPSCount * fps_count;
+
+PathFinderHPATest * pft;
+
+
+void mouse_motion(int x, int y, int xrel, int yrel, time_point t) {
+	uint mouse_state= SDL_GetMouseState(NULL, NULL);
+	input_state->update_mouse(x, y, xrel, yrel, mouse_state & SDL_BUTTON_LMASK, mouse_state & SDL_BUTTON_MMASK, mouse_state & SDL_BUTTON_RMASK);
+
+	if (pft->mouse_motion(input_state, t)) {
+		return;
+	}
 }
 
 
-// main ----------------------------------------------------------------
-int main(int argc, char *argv[]) {
-	srand(time(NULL));
-	auto t1= high_resolution_clock::now();
+void mouse_button_up(int x, int y, unsigned short button, time_point t) {
+	uint mouse_state= SDL_GetMouseState(NULL, NULL);
+	input_state->update_mouse(x, y, mouse_state & SDL_BUTTON_LMASK, mouse_state & SDL_BUTTON_MMASK, mouse_state & SDL_BUTTON_RMASK);
 
-	test();
-	
-	auto t2= high_resolution_clock::now();
-	auto ms= duration_cast<milliseconds>(t2- t1);
-	cout << ms.count() << " ms\n";
+	if (pft->mouse_button_up(input_state, t)) {
+		return;
+	}
+}
+
+
+void mouse_button_down(int x, int y, unsigned short button, time_point t) {
+	uint mouse_state= SDL_GetMouseState(NULL, NULL);
+	input_state->update_mouse(x, y, mouse_state & SDL_BUTTON_LMASK, mouse_state & SDL_BUTTON_MMASK, mouse_state & SDL_BUTTON_RMASK);
+
+	if (pft->mouse_button_down(input_state, t)) {
+		return;
+	}
+}
+
+
+void key_down(SDL_Keycode key, time_point t) {
+	input_state->key_down(key);
+
+	if (pft->key_down(input_state, key, t)) {
+		return;
+	}
+}
+
+
+void key_up(SDL_Keycode key, time_point t) {
+	input_state->key_up(key);
+
+	if (pft->key_up(input_state, key, t)) {
+		return;
+	}
+}
+
+
+void init() {
+	srand(time(NULL));
+
+	gl_sdl = new GLSDL("strategy", MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, true, 32, 5.0f);
+	screengl = new ScreenGL(MAIN_WIN_WIDTH, MAIN_WIN_HEIGHT, GL_WIDTH, GL_HEIGHT);
+	fps_count = new FPSCount(gl_sdl->_window);
+	input_state = new InputState();
+
+	time_point now = std::chrono::system_clock::now();
+
+	pft = new PathFinderHPATest(screengl, now);
+}
+
+
+void draw() {
+	gl_sdl->clear();
+	pft->draw();
+	gl_sdl->swap_window();
+	fps_count->add_frame();
+}
+
+
+void anim(time_point t) {
+	pft->anim(t);
+}
+
+
+void idle(time_point t) {
+	anim(t);
+	draw();
+	fps_count->update();
+}
+
+
+void main_loop() {
+	SDL_Event event;
+	bool done = false;
+
+	while (!done) {
+		time_point now = std::chrono::system_clock::now();
+		
+		while (SDL_PollEvent(&event)) {
+			switch (event.type) {
+				case SDL_MOUSEMOTION:
+					mouse_motion(event.motion.x, event.motion.y, event.motion.xrel, event.motion.yrel, now);
+					break;
+					
+				case SDL_MOUSEBUTTONUP:
+					mouse_button_up(event.button.x, event.button.y, event.button.button, now);
+					break;
+					
+				case SDL_MOUSEBUTTONDOWN:
+					mouse_button_down(event.button.x, event.button.y, event.button.button, now);
+					break;
+
+				case SDL_KEYDOWN:
+					if (event.key.keysym.sym == SDLK_ESCAPE) {
+						done = true;
+						break;
+					}
+					key_down(event.key.keysym.sym, now);
+					break;
+					
+				case SDL_KEYUP:
+					key_up(event.key.keysym.sym, now);
+					break;
+					
+				case SDL_QUIT:
+					done = true;
+					break;
+					
+				default:
+					break;
+			}
+		}
+		
+		idle(now);
+	}
+}
+
+
+void clean() {
+	delete pft;
+	delete input_state;
+	delete fps_count;
+	delete screengl;
+	delete gl_sdl;
+}
+
+
+int main() {
+	init();
+	main_loop();
+	clean();
 
 	return 0;
 }
