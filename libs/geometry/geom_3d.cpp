@@ -4,9 +4,7 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/string_cast.hpp>
 
-#include "utile.h"
-
-#include "geom.h"
+#include "geom_3d.h"
 
 
 // Intersection de 2 triangles en 3D

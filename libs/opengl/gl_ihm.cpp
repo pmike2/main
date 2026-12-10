@@ -6,8 +6,6 @@
 #include <glm/gtx/string_cast.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-#include "geom_2d.h"
-
 #include "gl_ihm.h"
 
 

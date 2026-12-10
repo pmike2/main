@@ -3,8 +3,6 @@
 #include <sstream>
 #include <fstream>
 
-#include "utile.h"
-
 #include "gl_utils.h"
 
 

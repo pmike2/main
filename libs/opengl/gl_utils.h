@@ -10,8 +10,8 @@
 #include <glm/glm.hpp>
 #include <SDL2/SDL.h>
 
-#include "utile.h"
-#include "typedefs.h"
+#include "utility/typedefs.h"
+#include "utility/utile.h"
 
 
 struct ScreenGL {

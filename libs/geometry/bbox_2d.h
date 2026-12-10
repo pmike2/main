@@ -13,7 +13,8 @@ https://github.com/OneLoneCoder/olcPixelGameEngine/blob/master/Videos/OneLoneCod
 
 #include <glm/glm.hpp>
 
-#include "typedefs.h"
+#include "utility/typedefs.h"
+#include "utility/utile.h"
 
 
 enum BBOX_SIDE {LEFT_SIDE, RIGHT_SIDE, TOP_SIDE, BOTTOM_SIDE, NO_SIDE};

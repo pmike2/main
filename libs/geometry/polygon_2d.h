@@ -7,9 +7,10 @@
 #define GLM_FORCE_RADIANS
 #include <glm/glm.hpp>
 
-#include "typedefs.h"
-#include "bbox_2d.h"
-#include "triangulation.h"
+#include "utility/typedefs.h"
+#include "utility/rand.h"
+#include "geometry/bbox_2d.h"
+#include "geometry/triangulation.h"
 
 
 class Polygon2D {

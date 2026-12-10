@@ -7,12 +7,12 @@
 
 #define GLM_FORCE_RADIANS
 
-#include "repere.h"
-#include "utile.h"
-#include "gl_utils.h"
-#include "input_state.h"
-#include "typedefs.h"
-#include "fps_count.h"
+#include "utility/utile.h"
+#include "utility/input_state.h"
+#include "utility/typedefs.h"
+#include "utility/fps_count.h"
+#include "view/repere.h"
+#include "opengl/gl_utils.h"
 
 #include "const.h"
 #include "path_finder_test.h"

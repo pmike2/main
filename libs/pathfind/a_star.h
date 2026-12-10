@@ -3,8 +3,10 @@
 
 #include <string>
 #include <map>
+#include <set>
 
-#include "typedefs.h"
+#include "utility/typedefs.h"
+#include "pathfind/graph.h"
 
 
 const number PATH_FIND_OBSTACLE_THRESH = 1000.0;
@@ -12,6 +14,7 @@ const number PATH_FIND_OBSTACLE_THRESH = 1000.0;
 
 struct AStarVertexData {
 	std::string _type;
+	std::map<std::string, uint> _clearance; // inutilisé dans le cas pur A*
 };
 
 
@@ -20,24 +23,14 @@ struct AStarEdgeData {
 };
 
 
-struct AnnotedAStarVertexData {
-	std::string _type;
-	std::map<std::string, uint> _clearance;
-};
-
-
-struct AnnotedAStarEdgeData {
-	std::string _type;
-};
-
-
 struct GridMovingObjectType {
 	GridMovingObjectType();
-	GridMovingObjectType(std::string name, uint n_grid_size, std::map<std::string, number> vertex_cost, std::map<std::string, number> edge_cost);
+	GridMovingObjectType(std::string name, number size, std::map<std::string, number> vertex_cost, std::map<std::string, number> edge_cost);
 	~GridMovingObjectType();
 
 
 	std::string _name;
+	number _size;
 	uint _n_grid_size;
 	std::map<std::string, number> _vertex_cost;
 	std::map<std::string, number> _edge_cost;

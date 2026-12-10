@@ -9,8 +9,9 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-#include "typedefs.h"
-#include "bbox_2d.h"
+#include "utility/typedefs.h"
+#include "utility/utile.h"
+#include "geometry/bbox_2d.h"
 
 
 // boite englobante dont les axes sont alignes avec le repere (axis aligned bouding box)

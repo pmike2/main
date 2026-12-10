@@ -1,6 +1,8 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/string_cast.hpp>
 
+#include "utility/glm.h"
+
 #include "graph.h"
 
 
@@ -41,12 +43,12 @@ GraphEdge & Graph::opposite_edge(GraphEdge & e) {
 
 
 void * Graph::get_edge_data(uint i, uint j) {
-	return get_edge(i, j)->_data;
+	return get_edge(i, j)._data;
 }
 
 
 void * Graph::get_vertex_data(uint i) {
-	return get_vertex(i)->_data;
+	return get_vertex(i)._data;
 }
 
 

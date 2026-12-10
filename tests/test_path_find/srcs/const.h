@@ -3,8 +3,7 @@
 
 #include <string>
 
-#include "typedefs.h"
-#include "utile.h"
+#include "utility/typedefs.h"
 
 
 const int MAIN_WIN_WIDTH = 1024;

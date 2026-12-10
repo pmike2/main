@@ -1,9 +1,11 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/norm.hpp>
 
+// je mets ça ici et pas dans le .h car sinon pb de déclaration de Polygon2D dans geom_2d
+#include "geometry/geom_2d.h"
+#include "utility/glm.h"
+
 #include "polygon_2d.h"
-#include "geom_2d.h"
-#include "utile.h"
 
 
 Polygon2D::Polygon2D() : _area(0.0), _centroid(pt_2d(0.0)), _radius(0.0), _inertia(0.0) {

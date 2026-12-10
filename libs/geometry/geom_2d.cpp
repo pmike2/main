@@ -7,7 +7,6 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include "geom_2d.h"
-#include "utile.h"
 
 
 // cf https://en.wikipedia.org/wiki/Curve_orientation
@@ -818,3 +817,11 @@ void convex_hull_2d(std::vector<pt_2d> & pts) {
 }
 
 
+std::vector<pt_2d> circle_vertices(const pt_2d & center, number radius, uint n_pts) {
+	std::vector<pt_2d> result;
+	for (uint i=0; i<n_pts; ++i) {
+		number angle = number(i) * M_PI * 2.0 / number(n_pts);
+		result.push_back(center + radius * pt_2d(cos(angle), sin(angle)));
+	}
+	return result;
+}

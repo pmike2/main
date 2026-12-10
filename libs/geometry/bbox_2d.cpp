@@ -6,7 +6,7 @@
 #include <glm/gtx/norm.hpp>
 #include <glm/gtx/string_cast.hpp>
 
-#include "utile.h"
+#include "utility/glm.h"
 
 #include "bbox_2d.h"
 

@@ -16,10 +16,10 @@
 
 #include <SDL2/SDL_keycode.h>
 
-#include "input_state.h"
-#include "bbox.h"
-#include "geom.h"
-#include "typedefs.h"
+#include "utility/typedefs.h"
+#include "utility/input_state.h"
+#include "geometry/bbox_3d.h"
+#include "geometry/geom_3d.h"
 
 
 // sert à initialiser camera2clip pour fenetres 3D

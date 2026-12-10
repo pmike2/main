@@ -6,8 +6,8 @@
 #define GLM_FORCE_RADIANS
 #include <glm/glm.hpp>
 
-#include "bbox_2d.h"
-#include "typedefs.h"
+#include "utility/typedefs.h"
+#include "geometry/bbox_2d.h"
 
 /*
 

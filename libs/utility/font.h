@@ -12,9 +12,9 @@
 #include <OpenGL/gl3.h>
 #include <glm/glm.hpp>
 
-#include "gl_utils.h"
-#include "typedefs.h"
-#include "gl_draw.h"
+#include "opengl/gl_utils.h"
+#include "opengl/gl_draw.h"
+#include "utility/typedefs.h"
 
 
 // classe d'affichage de texte ; utilise la lib freetype

@@ -6,8 +6,8 @@
 #define GLM_FORCE_RADIANS
 #include <glm/glm.hpp>
 
-#include "typedefs.h"
-
+#include "utility/typedefs.h"
+#include "utility/rand.h"
 
 
 struct Face;

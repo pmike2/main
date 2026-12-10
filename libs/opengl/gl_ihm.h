@@ -11,11 +11,13 @@
 
 #include "json.hpp"
 
-#include "bbox_2d.h"
-#include "typedefs.h"
-#include "input_state.h"
-#include "gl_utils.h"
-#include "gl_draw.h"
+#include "utility/typedefs.h"
+#include "utility/input_state.h"
+#include "utility/string.h"
+#include "geometry/bbox_2d.h"
+#include "geometry/geom_2d.h"
+#include "opengl/gl_utils.h"
+#include "opengl/gl_draw.h"
 
 
 using json = nlohmann::json;

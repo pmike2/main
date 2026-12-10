@@ -10,15 +10,16 @@
 #define GLM_FORCE_RADIANS
 #include <glm/glm.hpp>
 
-#include "typedefs.h"
-#include "bbox_2d.h"
-#include "polygon_2d.h"
+#include "utility/typedefs.h"
+#include "utility/utile.h"
+#include "geometry/bbox_2d.h"
+#include "geometry/polygon_2d.h"
 
 
 // 1.0 / 3.0
-const number THIRD= 1.0/ 3.0;
+const number THIRD = 1.0 / 3.0;
 // utilisé pour comparaison number à 0.0
-const number EPSILON= 1e-6;
+const number EPSILON = 1e-6;
 
 
 // fonctions basiques ; static augmente considérablement la vitesse d'exécution
@@ -105,6 +106,8 @@ bool is_quad_convex(const pt_2d * pts);
 
 // enveloppe convexe
 void convex_hull_2d(std::vector<pt_2d> & pts);
+
+std::vector<pt_2d> circle_vertices(const pt_2d & center, number radius, uint n_pts);
 
 
 #endif

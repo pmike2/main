@@ -1,4 +1,4 @@
-#include "annoted_a_star.h"
+#include "a_star.h"
 
 
 GridMovingObjectType::GridMovingObjectType() : _name("") {
@@ -6,8 +6,8 @@ GridMovingObjectType::GridMovingObjectType() : _name("") {
 }
 
 
-GridMovingObjectType::GridMovingObjectType(std::string name, uint n_grid_size, std::map<std::string, number> vertex_cost, std::map<std::string, number> edge_cost) :
-	_name(name), _n_grid_size(n_grid_size), _vertex_cost(vertex_cost), _edge_cost(edge_cost)
+GridMovingObjectType::GridMovingObjectType(std::string name, number size, std::map<std::string, number> vertex_cost, std::map<std::string, number> edge_cost) :
+	_name(name), _size(size), _vertex_cost(vertex_cost), _edge_cost(edge_cost)
 {
 
 }
@@ -41,7 +41,7 @@ number a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint t
 	number result = type->_edge_cost[edge_data->_type];
 
 	AStarVertexData * vertex_data = (AStarVertexData *)(graph->get_vertex_data(to));
-	result += type->_vertex_cost[vertex_data->_type]
+	result += type->_vertex_cost[vertex_data->_type];
 
 	return result;
 }
@@ -50,12 +50,12 @@ number a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint t
 
 
 number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to) {
-	AnnotedEdgeData * edge_data = (AnnotedEdgeData *)(graph->get_edge_data(from, to));
+	AStarEdgeData * edge_data = (AStarEdgeData *)(graph->get_edge_data(from, to));
 	number result = type->_edge_cost[edge_data->_type];
 
-	AnnotedVertexData * vertex_data = (AnnotedVertexData *)(graph->get_vertex_data(to));
+	AStarVertexData * vertex_data = (AStarVertexData *)(graph->get_vertex_data(to));
 
-	if (vertex_data->_clearance < type->_n_grid_size) {
+	if (vertex_data->_clearance[type->_name] < type->_n_grid_size) {
 		result += PATH_FIND_OBSTACLE_THRESH;
 	}
 
@@ -63,7 +63,7 @@ number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from
 }
 
 
-void a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result, std::vector<number> & result_cost) {
+void a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost) {
 	bool verbose = false;
 	std::chrono::steady_clock::time_point begin, end;
 

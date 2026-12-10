@@ -10,23 +10,22 @@
 #include <OpenGL/gl3.h>
 #include <glm/glm.hpp>
 
-#include "gl_utils.h"
-#include "input_state.h"
-#include "font.h"
-#include "gl_draw.h"
-#include "graph.h"
-#include "typedefs.h"
-#include "thread.h"
-#include "bbox_2d.h"
-#include "repere.h"
+#include "utility/typedefs.h"
+#include "utility/input_state.h"
+#include "utility/font.h"
+#include "opengl/gl_draw.h"
+#include "opengl/gl_utils.h"
+#include "geometry/bbox_2d.h"
+#include "view/repere.h"
+#include "pathfind/graph.h"
+#include "pathfind/path_find.h"
 
-#include "path_find.h"
 #include "const.h"
 
 
 struct GMOTest : public GridMovingObject {
 	GMOTest();
-	GMOTest(GridMovingObjectType * type, pt_2d pos, pt_2d size, number speed);
+	GMOTest(GridMovingObjectType * type, pt_2d pos, number speed);
 	~GMOTest();
 
 
@@ -39,7 +38,7 @@ struct PathFinderTest {
 	PathFinderTest(ScreenGL * screengl, time_point t);
 	~PathFinderTest();
 
-	void add_gmo(std::string type_name, pt_2d pos, pt_2d size, number speed);
+	void add_gmo(std::string type_name, pt_2d pos, number speed);
 	void delete_selected_gmos();
 	void goto_selected_gmos(pt_2d target);
 	

@@ -8,7 +8,8 @@
 #include <OpenGL/gl3.h>
 #include <glm/glm.hpp>
 
-#include "typedefs.h"
+#include "utility/typedefs.h"
+#include "utility/string.h"
 
 
 // utilisé dans fill_texture_array lorsque l'on veut sauter des indices

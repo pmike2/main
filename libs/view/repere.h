@@ -12,11 +12,11 @@ Affichage repère (axes, bbox, sol)
 
 #include <SDL2/SDL_keycode.h>
 
-#include "input_state.h"
-#include "gl_utils.h"
-#include "gl_draw.h"
-#include "typedefs.h"
-#include "view_system.h"
+#include "utility/typedefs.h"
+#include "utility/input_state.h"
+#include "opengl/gl_utils.h"
+#include "opengl/gl_draw.h"
+#include "view/view_system.h"
 
 
 // dimensions repere

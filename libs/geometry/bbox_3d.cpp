@@ -11,9 +11,7 @@
 #include <glm/gtx/matrix_decompose.hpp>
 #include <glm/gtx/string_cast.hpp>
 
-#include "bbox.h"
-#include "utile.h"
-
+#include "bbox_3d.h"
 
 
 AABB::AABB() {

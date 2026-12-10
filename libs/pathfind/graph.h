@@ -10,12 +10,11 @@
 
 #include <glm/glm.hpp>
 
-#include "typedefs.h"
-#include "bbox_2d.h"
-#include "geom_2d.h"
-#include "polygon_2d.h"
-#include "utile.h"
-
+#include "utility/typedefs.h"
+#include "utility/utile.h"
+#include "geometry/bbox_2d.h"
+#include "geometry/geom_2d.h"
+#include "geometry/polygon_2d.h"
 
 
 struct GraphVertex;

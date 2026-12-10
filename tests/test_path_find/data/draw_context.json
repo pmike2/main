@@ -1,6 +1,6 @@
 {
 	"add_dir_shaders" : ["../shaders"],
-	"add_shaders" : ["../../shaders/repere", "../../shaders/font", "../../shaders/font3d", "../../shaders/gl_ihm"],
+	"add_shaders" : ["../../../shaders/repere", "../../../shaders/font", "../../../shaders/font3d", "../../../shaders/gl_ihm"],
 	"contexts" : {
 		"repere" : {"shader" : "repere", "mode" : "GL_LINES", "active" : false},
 		"ground" : {"shader" : "repere", "mode" : "GL_TRIANGLES", "active" : false},
