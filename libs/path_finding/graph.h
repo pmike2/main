@@ -43,6 +43,8 @@ struct Graph {
 	GraphEdge & get_edge(uint i, uint j);
 	GraphEdge & get_edge(uint_pair p);
 	GraphEdge & opposite_edge(GraphEdge & e);
+	void * get_edge_data(uint i, uint j);
+	void * get_vertex_data(uint i);
 	void add_vertex(uint i, pt_3d pos=pt_3d(0.0));
 	void add_edge(uint i, uint j);
 	void remove_vertex(uint i);

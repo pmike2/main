@@ -40,6 +40,16 @@ GraphEdge & Graph::opposite_edge(GraphEdge & e) {
 }
 
 
+void * Graph::get_edge_data(uint i, uint j) {
+	return get_edge(i, j)->_data;
+}
+
+
+void * Graph::get_vertex_data(uint i) {
+	return get_vertex(i)->_data;
+}
+
+
 void Graph::add_vertex(uint i, pt_3d pos) {
 	if (!_vertices.count(i)) {
 		GraphVertex v= {};
