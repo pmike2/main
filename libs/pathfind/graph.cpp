@@ -285,7 +285,7 @@ int_pair GraphGrid::id2col_lig(uint id) {
 
 uint GraphGrid::col_lig2id(int col, int lig) {
 	if (!in_boundaries(col, lig)) {
-		std::cerr << "GraphGrid::col_lig2id : " << col << " ; " << lig << "hors grille\n";
+		std::cerr << "GraphGrid::col_lig2id : " << col << " ; " << lig << " hors grille\n";
 		return 0;
 	}
 	return uint(col)+ _n_cols * uint(lig);
@@ -424,6 +424,31 @@ int_quadruplet GraphGrid::col_lig_min_max(uint id_center, uint size) {
 	}
 	if (lig_max > _n_ligs - 1) {
 		lig_max = _n_ligs - 1;
+	}
+
+	return int_quadruplet{col_min, lig_min, col_max, lig_max};
+}
+
+
+int_quadruplet GraphGrid::col_lig_min_max(const std::vector<uint> & vertices) {
+	int col_min = 1e5;
+	int lig_min = 1e5;
+	int col_max = -1e5;
+	int lig_max = -1e5;
+	for (auto & v : vertices) {
+		int_pair p = id2col_lig(v);
+		if (p.first < col_min) {
+			col_min = p.first;
+		}
+		if (p.first > col_max) {
+			col_max = p.first;
+		}
+		if (p.second < lig_min) {
+			lig_min = p.second;
+		}
+		if (p.second > lig_max) {
+			lig_max = p.second;
+		}
 	}
 
 	return int_quadruplet{col_min, lig_min, col_max, lig_max};
@@ -725,6 +750,43 @@ std::vector<uint> GraphGrid::vertices_in_bbox(BBox_2D * bbox) {
 	for (auto & v : vertices) {
 		if (pt_in_bbox2d(id2pt_2d(v), bbox)) {
 			result.push_back(v);
+		}
+	}
+	return result;
+}
+
+
+std::vector<uint> GraphGrid::vertices_in_buffer(const std::vector<uint> & vertices, uint buffer_size) {
+	int_quadruplet q = col_lig_min_max(vertices);
+	int col_min = q.first;
+	int lig_min = q.second;
+	int col_max = q.third;
+	int lig_max = q.fourth;
+	
+	col_min -= int(buffer_size);
+	if (col_min < 0) {
+		col_min = 0;
+	}
+
+	lig_min -= int(buffer_size);
+	if (lig_min < 0) {
+		lig_min = 0;
+	}
+
+	col_max += int(buffer_size);
+	if (col_max >= _n_cols) {
+		col_min = _n_cols - 1;
+	}
+
+	lig_max += int(buffer_size);
+	if (lig_max >= _n_ligs) {
+		lig_max = _n_ligs - 1;
+	}
+
+	std::vector<uint> result;
+	for (int col=col_min; col<=col_max; ++col) {
+		for (int lig=lig_min; lig<=lig_max; ++lig) {
+			result.push_back(col_lig2id(col, lig));
 		}
 	}
 	return result;

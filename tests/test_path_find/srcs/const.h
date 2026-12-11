@@ -15,6 +15,11 @@ const pt_2d GRID_ORIGIN(-500.0, -500.0);
 const pt_2d GRID_SIZE(1000.0, 1000.0);
 const pt_2d GRID_RESOLUTION(4.0);
 
+/*const pt_2d GRID_ORIGIN(-50.0, -50.0);
+const pt_2d GRID_SIZE(100.0, 100.0);
+const pt_2d GRID_RESOLUTION(2.0);*/
+
+
 const number GRID_CENTER_SIZE_RATIO = 0.1;
 
 const float Z_EDGE = 0.0;

@@ -87,6 +87,7 @@ struct GraphGrid : public Graph {
 	uint pt2closest_id(pt_2d pt);
 	uint_pair pt2closest_edge(pt_2d pt);
 	int_quadruplet col_lig_min_max(uint id_center, uint size);
+	int_quadruplet col_lig_min_max(const std::vector<uint> & vertices);
 	int_quadruplet aabb2col_lig_min_max(AABB_2D * aabb);
 	int_quadruplet aabb2col_lig_min_max_strict(AABB_2D * aabb);
 	
@@ -103,6 +104,7 @@ struct GraphGrid : public Graph {
 	std::vector<uint> vertices_in_circle_section(pt_2d center, number radius, number direction_angle, number max_angle);
 	std::vector<uint> vertices_in_polygon(Polygon2D * polygon);
 	std::vector<uint> vertices_in_bbox(BBox_2D * bbox);
+	std::vector<uint> vertices_in_buffer(const std::vector<uint> & vertices, uint buffer_size);
 	
 	int_pair next_direction(int_pair u);
 	uint angle(int_pair u, int_pair v);

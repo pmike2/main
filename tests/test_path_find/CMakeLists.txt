@@ -12,6 +12,7 @@ else()
 	include_directories(/Volumes/Data/usr_local/include)
 	include_directories(/Volumes/Data/usr_local/include/freetype2)
 	include_directories(/Volumes/Data/usr_local/include/nlohmann)
+	link_directories(/Volumes/Data/usr_local/lib)
 endif()
 
 # glm a besoin d'un c++ >= 14
@@ -31,8 +32,6 @@ find_package(Freetype REQUIRED)
 include_directories(/usr/local/include)
 include_directories("${ROOT_DIR}/libs")
 include_directories(${SDL2_INCLUDE_DIRS} ${SDL2IMAGE_INCLUDE_DIRS})
-
-link_directories(/Volumes/Data/usr_local/lib)
 
 add_library(lib_repere STATIC "${ROOT_DIR}/libs/view/repere.cpp" "${ROOT_DIR}/libs/view/repere.h")
 add_library(lib_view_system STATIC "${ROOT_DIR}/libs/view/view_system.cpp" "${ROOT_DIR}/libs/view/view_system.h")

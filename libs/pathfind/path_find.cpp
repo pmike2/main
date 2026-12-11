@@ -76,6 +76,7 @@ PathFinder::PathFinder(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint
 		vertex._data = new AStarVertexData();
 		AStarVertexData * vertex_data = (AStarVertexData *)(vertex._data);
 		vertex_data->_type = "";
+		vertex_data->_recompute_clearance = true;
 
 		_it_e= _it_v->second._edges.begin();
 		while (_it_e!= _it_v->second._edges.end()) {
@@ -99,14 +100,18 @@ PathFinder::~PathFinder() {
 
 void PathFinder::add_gmo_type(std::string name, number size, std::map<std::string, number> vertex_cost, std::map<std::string, number> edge_cost) {
 	GridMovingObjectType * gmo_type = new GridMovingObjectType(name, size, vertex_cost, edge_cost);
-	gmo_type->_n_grid_size = number(gmo_type->_size) / _resolution.x; // on suppose resx == resy
-	_gmo_types.push_back(gmo_type);
+	add_gmo_type(gmo_type);
 }
 
 
 void PathFinder::add_gmo_type(GridMovingObjectType * gmo_type) {
 	gmo_type->_n_grid_size = number(gmo_type->_size) / _resolution.x; // on suppose resx == resy
 	_gmo_types.push_back(gmo_type);
+
+	/*for (uint i=0; i<_n_cols * _n_ligs; ++i) {
+		AStarVertexData * vertex_data = get_vertex_data(i);
+		vertex_data->_clearance[gmo_type->_name] = 0;
+	}*/
 }
 
 
@@ -121,15 +126,100 @@ GridMovingObjectType * PathFinder::get_gmo_type(std::string name) {
 }
 
 
+AStarVertexData * PathFinder::get_vertex_data(const GraphVertex & vertex) {
+	return (AStarVertexData *)(vertex._data);
+}
+
+
 AStarVertexData * PathFinder::get_vertex_data(uint id_vertex) {
 	GraphVertex & vertex = get_vertex(id_vertex);
 	return (AStarVertexData *)(vertex._data);
 }
 
 
+AStarVertexData * PathFinder::get_vertex_data(int col, int lig) {
+	return get_vertex_data(col_lig2id(col, lig));
+}
+
+
 AStarEdgeData * PathFinder::get_edge_data(uint from , uint to) {
 	GraphEdge & edge = get_edge(from, to);
 	return (AStarEdgeData *)(edge._data);
+}
+
+
+void PathFinder::compute_clearance() {
+	std::chrono::steady_clock::time_point begin, end;
+	begin = std::chrono::steady_clock::now();
+
+	for (auto & gmo_type : _gmo_types) {
+		for (int lig=0; lig<_n_ligs; ++lig) {
+			for (int col=0; col<_n_cols; ++col) {
+				AStarVertexData * vertex_data = get_vertex_data(col, lig);
+				if (!vertex_data->_recompute_clearance) {
+					continue;
+				}
+				
+				if (is_vertex_obstacle(gmo_type, col, lig)) {
+					vertex_data->_clearance[gmo_type->_name] = 0;
+					continue;
+				}
+				
+				int clearance = vertex_data->_clearance[gmo_type->_name];
+				while (true) {
+					bool obstacle = false;
+
+					if (col + clearance >= _n_cols || lig + clearance >= _n_ligs) {
+						break;
+					}
+					
+					for (int col_offset=0; col_offset<clearance; ++col_offset) {
+						if (is_vertex_obstacle(gmo_type, col + col_offset, lig + clearance)) {
+							obstacle = true;
+							break;
+						}
+					}
+					if (obstacle) {
+						break;
+					}
+
+					for (int lig_offset=0; lig_offset<clearance; ++lig_offset) {
+						if (is_vertex_obstacle(gmo_type, col + clearance, lig + lig_offset)) {
+							obstacle = true;
+							break;
+						}
+					}
+					if (obstacle) {
+						break;
+					}
+
+					if (is_vertex_obstacle(gmo_type, col + clearance, lig + clearance)) {
+						break;
+					}
+
+					clearance++;
+					if (clearance > GMO_TYPE_MAX_N_GRID_SIZE) {
+						break;
+					}
+				}
+
+				for (int lig_offset=0; lig_offset<clearance; ++lig_offset) {
+					for (int col_offset=0; col_offset<clearance; ++col_offset) {
+						AStarVertexData * vertex_data_offset = get_vertex_data(col + col_offset, lig + lig_offset);
+						if (lig_offset > col_offset) {
+							vertex_data_offset->_clearance[gmo_type->_name] = clearance - lig_offset;
+						}
+						else {
+							vertex_data_offset->_clearance[gmo_type->_name] = clearance - col_offset;
+						}
+					}
+				}
+			}
+		}
+	}
+
+	end = std::chrono::steady_clock::now();
+	std::cout << "time compute clearance = " << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() << "\n";
 }
 
 
@@ -185,9 +275,10 @@ void PathFinder::clear() {
 
 
 void PathFinder::set_vertex(std::string type) {
-	_it_v= _vertices.begin();
-	while (_it_v!= _vertices.end()) {
+	_it_v = _vertices.begin();
+	while (_it_v != _vertices.end()) {
 		set_vertex(_it_v->first, type);
+		get_vertex_data(_it_v->first)->_recompute_clearance = true;
 		_it_v++;
 	}
 }
@@ -196,6 +287,11 @@ void PathFinder::set_vertex(std::string type) {
 void PathFinder::set_vertex(uint v, std::string type) {
 	AStarVertexData * vertex_data = get_vertex_data(v);
 	vertex_data->_type = type;
+
+	std::vector<uint> v_list_buffered = vertices_in_buffer(std::vector<uint>{v}, GMO_TYPE_MAX_N_GRID_SIZE - 1);
+	for (auto & v : v_list_buffered) {
+		vertex_data->_recompute_clearance = true;
+	}
 }
 
 
@@ -203,16 +299,24 @@ void PathFinder::set_vertex(std::vector<uint> v_list, std::string type) {
 	for (auto & v : v_list) {
 		set_vertex(v, type);
 	}
+
+	std::vector<uint> v_list_buffered = vertices_in_buffer(v_list, GMO_TYPE_MAX_N_GRID_SIZE - 1);
+	for (auto & v : v_list_buffered) {
+		AStarVertexData * vertex_data = get_vertex_data(v);
+		vertex_data->_recompute_clearance = true;
+	}
 }
 
 
 void PathFinder::set_vertex(AABB_2D * aabb, std::string type) {
-	set_vertex(vertices_in_aabb(aabb), type);
+	std::vector<uint> v_list = vertices_in_aabb(aabb);
+	set_vertex(v_list, type);
 }
 
 
 void PathFinder::set_vertex(Polygon2D * polygon, std::string type) {
-	set_vertex(vertices_in_polygon(polygon), type);
+	std::vector<uint> v_list = vertices_in_polygon(polygon);
+	set_vertex(v_list, type);
 }
 
 
@@ -254,6 +358,39 @@ void PathFinder::set_edge(pt_2d center, number size, std::string type) {
 	AABB_2D * aabb = new AABB_2D(center - 0.5 * pt_2d(size), pt_2d(size));
 	set_edge(aabb, type);
 	delete aabb;
+}
+
+
+bool PathFinder::is_vertex_obstacle(GridMovingObjectType * gmo_type, const GraphVertex & vertex) {
+	AStarVertexData * vertex_data = get_vertex_data(vertex);
+	if (gmo_type->_vertex_cost[vertex_data->_type] >= PATH_FIND_OBSTACLE_THRESH) {
+		return true;
+	}
+	return false;
+}
+
+
+bool PathFinder::is_vertex_obstacle(GridMovingObjectType * gmo_type, uint id_vertex) {
+	AStarVertexData * vertex_data = get_vertex_data(id_vertex);
+	if (gmo_type->_vertex_cost[vertex_data->_type] >= PATH_FIND_OBSTACLE_THRESH) {
+		return true;
+	}
+	return false;
+}
+
+
+bool PathFinder::is_vertex_obstacle(GridMovingObjectType * gmo_type, int col, int lig) {
+	return is_vertex_obstacle(gmo_type, col_lig2id(col, lig));
+}
+
+
+bool PathFinder::is_vertex_obstacle(std::string gmo_type_name, uint id_vertex) {
+	return is_vertex_obstacle(get_gmo_type(gmo_type_name), id_vertex);
+}
+
+
+bool PathFinder::is_vertex_obstacle(std::string gmo_type_name, int col, int lig) {
+	return is_vertex_obstacle(gmo_type_name, col_lig2id(col, lig));
 }
 
 

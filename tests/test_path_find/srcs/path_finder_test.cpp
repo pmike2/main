@@ -38,9 +38,14 @@ PathFinderTest::PathFinderTest(ScreenGL * screengl, time_point t) {
 
 	uint n_ligs = uint(GRID_SIZE.y / GRID_RESOLUTION.y) + 1;
 	uint n_cols = uint(GRID_SIZE.x / GRID_RESOLUTION.x) + 1;
-	_pf = new PathFinder(false, GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, t);
+	_pf = new PathFinder(true, GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, t);
 
 	_pf->add_gmo_type("infantery", GRID_RESOLUTION.x * 1.5,
+		std::map<std::string, number>{{"land", 0.0}, {"water", PATH_FIND_OBSTACLE_THRESH}, {"obstacle", PATH_FIND_OBSTACLE_THRESH}},
+		std::map<std::string, number>{{"flat", 10.0}, {"down", 5.0}, {"up", 20.0}}
+	);
+
+	_pf->add_gmo_type("tank", GRID_RESOLUTION.x * 3.5,
 		std::map<std::string, number>{{"land", 0.0}, {"water", PATH_FIND_OBSTACLE_THRESH}, {"obstacle", PATH_FIND_OBSTACLE_THRESH}},
 		std::map<std::string, number>{{"flat", 10.0}, {"down", 5.0}, {"up", 20.0}}
 	);
@@ -50,21 +55,23 @@ PathFinderTest::PathFinderTest(ScreenGL * screengl, time_point t) {
 		std::map<std::string, number>{{"flat", 5.0}, {"down", PATH_FIND_OBSTACLE_THRESH}, {"up", PATH_FIND_OBSTACLE_THRESH}}
 	);
 
+	_pf->compute_clearance();
+
 	_pf->set_vertex("land");
 	_pf->set_edge("flat");
 
 	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
 
-	pt_2d pt = GRID_ORIGIN + pt_2d(5.0);
+	/*pt_2d pt = GRID_ORIGIN + pt_2d(5.0);
 	pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
 	number speed = 0.04;
 	add_gmo("infantery", pt, speed);
-	_gmos[0]->_selected = true;
+	_gmos[0]->_selected = true;*/
 
 	update();
 
-	goto_selected_gmos(dest);
+	//goto_selected_gmos(dest);
 }
 
 
@@ -250,7 +257,8 @@ void PathFinderTest::update_grid_centers() {
 			
 			AStarVertexData * vertex_data = _pf->get_vertex_data(_pf->col_lig2id(col, lig));
 			glm::vec4 vertex_color;
-			if (vertex_data->_type == "land") {
+			
+			/*if (vertex_data->_type == "land") {
 				vertex_color = glm::vec4(0.3, 0.9, 0.3, 1.0);
 			}
 			else if (vertex_data->_type == "water") {
@@ -258,6 +266,13 @@ void PathFinderTest::update_grid_centers() {
 			}
 			else if (vertex_data->_type == "obstacle") {
 				vertex_color = glm::vec4(0.7, 0.7, 0.7, 1.0);
+			}*/
+
+			if (vertex_data->_clearance["infantery"] == 0) {
+				vertex_color = glm::vec4(1.0, 0.0, 0.0, 1.0);
+			}
+			else {
+				vertex_color = glm::vec4(0.0, float(vertex_data->_clearance["infantery"]) / float(GMO_TYPE_MAX_N_GRID_SIZE), 0.0, 1.0);
 			}
 
 			for (uint i=0; i<6; ++i) {
@@ -471,6 +486,13 @@ bool PathFinderTest::mouse_button_down(InputState * input_state, time_point t) {
 	else if (input_state->_keys[SDLK_z]) {
 		pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
 		number speed = 0.02;
+		add_gmo("tank", pt, speed);
+		update_gmos();
+		return true;
+	}
+	else if (input_state->_keys[SDLK_e]) {
+		pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
+		number speed = 0.02;
 		add_gmo("boat", pt, speed);
 		update_gmos();
 		return true;
@@ -559,6 +581,7 @@ bool PathFinderTest::key_down(InputState * input_state, SDL_Keycode key, time_po
 		return true;
 	}
 	if (key == SDLK_SPACE) {
+		_pf->compute_clearance();
 		update_grid_edges();
 		update_grid_centers();
 		/*for (auto & gmo : _gmos) {

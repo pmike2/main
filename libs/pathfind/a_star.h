@@ -11,10 +11,13 @@
 
 const number PATH_FIND_OBSTACLE_THRESH = 1000.0;
 
+const uint GMO_TYPE_MAX_N_GRID_SIZE = 5;
+
 
 struct AStarVertexData {
 	std::string _type;
 	std::map<std::string, uint> _clearance; // inutilisé dans le cas pur A*
+	bool _recompute_clearance;
 };
 
 
