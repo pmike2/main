@@ -10,25 +10,23 @@
 #include <OpenGL/gl3.h>
 #include <glm/glm.hpp>
 
-#include "gl_utils.h"
-#include "input_state.h"
-#include "font.h"
-#include "gl_draw.h"
-#include "graph.h"
-#include "typedefs.h"
-#include "thread.h"
-#include "bbox_2d.h"
-#include "repere.h"
-
-#include "path_find_hpa.h"
+#include "utility/typedefs.h"
+#include "utility/input_state.h"
+#include "utility/font.h"
+#include "opengl/gl_draw.h"
+#include "opengl/gl_utils.h"
+#include "geometry/bbox_2d.h"
+#include "view/repere.h"
+#include "pathfind/graph.h"
+#include "pathfind/path_find_hpa.h"
 
 #include "const.h"
 
 
-struct GMOHPATest : public GridMovingObjectHPA {
-	GMOHPATest();
-	GMOHPATest(GridMovingObjectTypeHPA * type, pt_2d pos, pt_2d size, number speed);
-	~GMOHPATest();
+struct GMOTest : public GridMovingObject {
+	GMOTest();
+	GMOTest(GridMovingObjectType * type, pt_2d pos, number speed);
+	~GMOTest();
 
 
 	bool _selected;
@@ -40,7 +38,7 @@ struct PathFinderHPATest {
 	PathFinderHPATest(ScreenGL * screengl, time_point t);
 	~PathFinderHPATest();
 
-	void add_gmo(std::string type_name, pt_2d pos, pt_2d size, number speed);
+	void add_gmo(std::string type_name, pt_2d pos, number speed);
 	void delete_selected_gmos();
 	void goto_selected_gmos(pt_2d target);
 	
@@ -69,7 +67,7 @@ struct PathFinderHPATest {
 	bool key_up(InputState * input_state, SDL_Keycode key, time_point t);
 
 
-	std::vector<GMOHPATest *> _gmos;
+	std::vector<GMOTest *> _gmos;
 	PathFinderHPA * _pf;
 	GLDrawManager * _gl_draw_manager;
 	Font * _font;

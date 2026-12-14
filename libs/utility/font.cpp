@@ -118,7 +118,7 @@ Font::Font(GLDrawManager * gl_draw_manager, std::string font_path, uint font_siz
 	}
 
 	// à réactiver pour visualiser les textures
-	//_gl_draw_manager->_texture_pool->get_texture("font_texture_array")->export2pgm("/Volumes/Data/tmp/test");
+	//_gl_draw_manager->_texture_pool->get_texture("font_texture_array")->export2pgm("/Users/pmbeau2/tmp");
 	
 	FT_Done_Face(face);
 	FT_Done_FreeType(ft_lib);

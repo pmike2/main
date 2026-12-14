@@ -277,27 +277,23 @@ void PathFinder::clear() {
 void PathFinder::set_vertex(std::string type) {
 	_it_v = _vertices.begin();
 	while (_it_v != _vertices.end()) {
-		set_vertex(_it_v->first, type);
-		get_vertex_data(_it_v->first)->_recompute_clearance = true;
+		AStarVertexData * vertex_data = get_vertex_data(_it_v->second);
+		vertex_data->_type = type;
+		vertex_data->_recompute_clearance = true;
 		_it_v++;
 	}
 }
 
 
 void PathFinder::set_vertex(uint v, std::string type) {
-	AStarVertexData * vertex_data = get_vertex_data(v);
-	vertex_data->_type = type;
-
-	std::vector<uint> v_list_buffered = vertices_in_buffer(std::vector<uint>{v}, GMO_TYPE_MAX_N_GRID_SIZE - 1);
-	for (auto & v : v_list_buffered) {
-		vertex_data->_recompute_clearance = true;
-	}
+	set_vertex(std::vector<uint>{v}, type);
 }
 
 
 void PathFinder::set_vertex(std::vector<uint> v_list, std::string type) {
 	for (auto & v : v_list) {
-		set_vertex(v, type);
+		AStarVertexData * vertex_data = get_vertex_data(v);
+		vertex_data->_type = type;
 	}
 
 	std::vector<uint> v_list_buffered = vertices_in_buffer(v_list, GMO_TYPE_MAX_N_GRID_SIZE - 1);
@@ -473,9 +469,11 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 
 	for (auto & gmo : gmos) {
 		if (gmo->_gmo_status == GMO_MOVING) {
-			pt_2d next = id2pt_2d(gmo->_path[gmo->_idx_path + 1]);
+			//pt_2d next = id2pt_2d(gmo->_path[gmo->_idx_path + 1]);
+			pt_2d next = id2pt_2d(gmo->_path[gmo->_idx_path + 1]) - 0.5 * _resolution;
 
-			if (glm::distance(gmo->_aabb_gmo->center(), next) <= 0.5 * gmo->_speed) {
+			//if (glm::distance(gmo->_aabb_gmo->center(), next) <= 0.5 * gmo->_speed) {
+			if (dist(gmo->_aabb_gmo->_pos, next) <= 0.5 * gmo->_speed) {
 				gmo->_idx_path++;
 				if (gmo->_idx_path == gmo->_path.size() - 1) {
 					stop_gmo(gmo);
@@ -485,7 +483,8 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 					continue;
 				}
 				else {
-					next = id2pt_2d(gmo->_path[gmo->_idx_path + 1]);
+					//next = id2pt_2d(gmo->_path[gmo->_idx_path + 1]);
+					next = id2pt_2d(gmo->_path[gmo->_idx_path + 1]) - 0.5 * _resolution;
 				}
 			}
 
@@ -503,7 +502,8 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 				gmo->_direction = normalized(k * direction_next + (1.0 - k) * direction_after_next);
 			}*/
 			
-			gmo->_direction = normalized(next - gmo->_aabb_gmo->center());
+			//gmo->_direction = normalized(next - gmo->_aabb_gmo->center());
+			gmo->_direction = normalized(next - gmo->_aabb_gmo->_pos);
 			gmo->_aabb_gmo->translate(gmo->_speed * gmo->_direction);
 		}
 	}

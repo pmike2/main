@@ -13,8 +13,8 @@ out float current_layer;
 
 
 void main() {
-	gl_Position= world2clip_matrix* vec4(vertex_in.xyz, 1.0);
-	tex_coords= tex_in;
-	color= color_in;
-	current_layer= current_layer_in;
+	gl_Position = world2clip_matrix * vec4(vertex_in.xyz, 1.0);
+	tex_coords = tex_in;
+	color = color_in;
+	current_layer = current_layer_in;
 }

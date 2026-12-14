@@ -7,7 +7,6 @@
 
 #define GLM_FORCE_RADIANS
 
-#include "utility/utile.h"
 #include "utility/input_state.h"
 #include "utility/typedefs.h"
 #include "utility/fps_count.h"

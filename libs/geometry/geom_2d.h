@@ -36,6 +36,9 @@ static inline number norm2(const pt_2d & v) {
 static inline number dist(const pt_2d & p1, const pt_2d & p2) {
 	return sqrt((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y));
 }
+static inline number dist2(const pt_2d & p1, const pt_2d & p2) {
+	return (p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y);
+}
 static inline pt_2d normalized(const pt_2d & v) {
 	return v / sqrt(v.x * v.x + v.y * v.y);
 }

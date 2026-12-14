@@ -1,20 +1,20 @@
 #include "path_finder_hpa_test.h"
 
 
-// GMOHPATest -----------------------------------------------------------------------------------------------
-GMOHPATest::GMOHPATest() {
+// GMOTest -----------------------------------------------------------------------------------------------
+GMOTest::GMOTest() {
 
 }
 
 
-GMOHPATest::GMOHPATest(GridMovingObjectTypeHPA * type, pt_2d pos, pt_2d size, number speed) :
-	GridMovingObjectHPA(type, pos, size), _selected(false)
+GMOTest::GMOTest(GridMovingObjectType * type, pt_2d pos, number speed) :
+	GridMovingObject(type, pos), _selected(false)
 {
 	set_speed(speed);
 }
 
 
-GMOHPATest::~GMOHPATest() {
+GMOTest::~GMOTest() {
 	
 }
 
@@ -38,14 +38,19 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 
 	uint n_ligs = uint(GRID_SIZE.y / GRID_RESOLUTION.y) + 1;
 	uint n_cols = uint(GRID_SIZE.x / GRID_RESOLUTION.x) + 1;
-	_pf = new PathFinderHPA(GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, t);
+	_pf = new PathFinderHPA(true, GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, t);
 
-	_pf->add_gmo_type("infantery",
+	_pf->add_gmo_type("infantery", GRID_RESOLUTION.x * 1.5,
 		std::map<std::string, number>{{"land", 0.0}, {"water", PATH_FIND_OBSTACLE_THRESH}, {"obstacle", PATH_FIND_OBSTACLE_THRESH}},
 		std::map<std::string, number>{{"flat", 10.0}, {"down", 5.0}, {"up", 20.0}}
 	);
 
-	_pf->add_gmo_type("boat",
+	_pf->add_gmo_type("tank", GRID_RESOLUTION.x * 3.5,
+		std::map<std::string, number>{{"land", 0.0}, {"water", PATH_FIND_OBSTACLE_THRESH}, {"obstacle", PATH_FIND_OBSTACLE_THRESH}},
+		std::map<std::string, number>{{"flat", 10.0}, {"down", 5.0}, {"up", 20.0}}
+	);
+
+	_pf->add_gmo_type("boat", GRID_RESOLUTION.x * 3.5,
 		std::map<std::string, number>{{"land", PATH_FIND_OBSTACLE_THRESH}, {"water", 0.0}, {"obstacle", PATH_FIND_OBSTACLE_THRESH}},
 		std::map<std::string, number>{{"flat", 5.0}, {"down", PATH_FIND_OBSTACLE_THRESH}, {"up", PATH_FIND_OBSTACLE_THRESH}}
 	);
@@ -55,14 +60,13 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 
 	_pf->compute_clearance();
 
-	_font = new Font(_gl_draw_manager, "../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
+	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
 
 	/*pt_2d pt = GRID_ORIGIN + pt_2d(5.0);
 	pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
-	pt_2d size(1.5);
 	number speed = 0.04;
-	add_gmo("infantery", pt, size, speed);
+	add_gmo("infantery", pt, speed);
 	_gmos[0]->_selected = true;*/
 
 	update();
@@ -76,18 +80,18 @@ PathFinderHPATest::~PathFinderHPATest() {
 }
 
 
-void PathFinderHPATest::add_gmo(std::string type_name, pt_2d pos, pt_2d size, number speed) {
-	GridMovingObjectTypeHPA * type = _pf->get_gmo_type(type_name);
+void PathFinderHPATest::add_gmo(std::string type_name, pt_2d pos, number speed) {
+	GridMovingObjectType * type = _pf->get_gmo_type(type_name);
 	uint id = _pf->pt2closest_id(pos);
 	pt_2d center = _pf->id2pt_2d(id);
-	GMOHPATest * gmo = new GMOHPATest(type, center, pt_2d(size), speed);
+	GMOTest * gmo = new GMOTest(type, center, speed);
 	_pf->init_gmo(gmo);
 	_gmos.push_back(gmo);
 }
 
 
 void PathFinderHPATest::delete_selected_gmos() {
-	_gmos.erase(std::remove_if(_gmos.begin(), _gmos.end(), [](GMOHPATest * gmo) { return gmo->_selected; }), _gmos.end());
+	_gmos.erase(std::remove_if(_gmos.begin(), _gmos.end(), [](GMOTest * gmo) { return gmo->_selected; }), _gmos.end());
 }
 
 
@@ -101,9 +105,9 @@ void PathFinderHPATest::goto_selected_gmos(pt_2d target) {
 
 
 void PathFinderHPATest::anim(time_point t) {
-	std::vector<GridMovingObjectHPA *> base_gmos;
+	std::vector<GridMovingObject *> base_gmos;
 	for (auto & gmo : _gmos) {
-		base_gmos.push_back((GridMovingObjectHPA *)(gmo));
+		base_gmos.push_back((GridMovingObject *)(gmo));
 	}
 	_pf->anim_gmos(base_gmos, t);
 
@@ -188,7 +192,7 @@ void PathFinderHPATest::update_font() {
 	std::vector<Text3D> texts_3d;
 
 	for (auto & gmo : _gmos) {
-		texts_3d.push_back(Text3D(std::to_string(gmo->_id), glm::vec3(gmo->_aabb_gmo->_pos.x, gmo->_aabb_gmo->_pos.y, Z_FONT), 0.01, glm::vec4(0.7f, 0.6f, 0.5f, 1.0f)));
+		texts_3d.push_back(Text3D(std::to_string(gmo->_id), glm::vec3(gmo->_aabb_gmo->_pos.x + 0.1 * gmo->_aabb_gmo->_size.x, gmo->_aabb_gmo->_pos.y + 0.1 * gmo->_aabb_gmo->_size.y, Z_FONT), 0.02, glm::vec4(0.7f, 0.6f, 0.5f, 1.0f)));
 	}
 
 	_font->set_text(texts_3d);
@@ -251,8 +255,9 @@ void PathFinderHPATest::update_grid_centers() {
 
 			pt_2d pts[6] = {pt1, pt2, pt3, pt1, pt3, pt4};
 			
-			PathFinderVertexDataHPA * vertex_data = _pf->get_vertex_data(_pf->col_lig2id(col, lig));
+			AStarVertexData * vertex_data = _pf->get_vertex_data(_pf->col_lig2id(col, lig));
 			glm::vec4 vertex_color;
+			
 			/*if (vertex_data->_type == "land") {
 				vertex_color = glm::vec4(0.3, 0.9, 0.3, 1.0);
 			}
@@ -263,19 +268,11 @@ void PathFinderHPATest::update_grid_centers() {
 				vertex_color = glm::vec4(0.7, 0.7, 0.7, 1.0);
 			}*/
 
-			//std::cout << vertex_data->_clearance["infantery"] << "\n";
-
 			if (vertex_data->_clearance["infantery"] == 0) {
-				vertex_color = glm::vec4(0.3, 0.3, 0.3, 1.0);
-			}
-			else if (vertex_data->_clearance["infantery"] == 1) {
-				vertex_color = glm::vec4(0.5, 0.5, 0.5, 1.0);
-			}
-			else if (vertex_data->_clearance["infantery"] == 2) {
-				vertex_color = glm::vec4(0.7, 0.7, 0.7, 1.0);
+				vertex_color = glm::vec4(1.0, 0.0, 0.0, 1.0);
 			}
 			else {
-				vertex_color = glm::vec4(0.9, 0.9, 0.9, 1.0);
+				vertex_color = glm::vec4(0.0, float(vertex_data->_clearance["infantery"]) / float(GMO_TYPE_MAX_N_GRID_SIZE), 0.0, 1.0);
 			}
 
 			for (uint i=0; i<6; ++i) {
@@ -300,6 +297,7 @@ void PathFinderHPATest::update_grid_edges() {
 
 	context->_active = true;
 
+	context->_n_pts = 0;
 	_pf->_it_v= _pf->_vertices.begin();
 	while (_pf->_it_v!= _pf->_vertices.end()) {
 		_pf->_it_e= _pf->_it_v->second._edges.begin();
@@ -318,7 +316,7 @@ void PathFinderHPATest::update_grid_edges() {
 		_pf->_it_e= _pf->_it_v->second._edges.begin();
 		while (_pf->_it_e!= _pf->_it_v->second._edges.end()) {
 			glm::vec4 edge_color;
-			PathFinderEdgeDataHPA * edge_data = _pf->get_edge_data(_pf->_it_v->first, _pf->_it_e->first);
+			AStarEdgeData * edge_data = _pf->get_edge_data(_pf->_it_v->first, _pf->_it_e->first);
 			if (edge_data->_type == "flat") {
 				edge_color = glm::vec4(0.0, 1.0, 0.0, 1.0);
 			}
@@ -481,17 +479,22 @@ void PathFinderHPATest::update() {
 bool PathFinderHPATest::mouse_button_down(InputState * input_state, time_point t) {
 	if (input_state->_keys[SDLK_a]) {
 		pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
-		pt_2d size = GRID_RESOLUTION * 1.5;
 		number speed = 0.04;
-		add_gmo("infantery", pt, size, speed);
+		add_gmo("infantery", pt, speed);
 		update_gmos();
 		return true;
 	}
 	else if (input_state->_keys[SDLK_z]) {
 		pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
-		pt_2d size = GRID_RESOLUTION * 3.5;
 		number speed = 0.02;
-		add_gmo("boat", pt, size, speed);
+		add_gmo("tank", pt, speed);
+		update_gmos();
+		return true;
+	}
+	else if (input_state->_keys[SDLK_e]) {
+		pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
+		number speed = 0.02;
+		add_gmo("boat", pt, speed);
 		update_gmos();
 		return true;
 	}
@@ -576,7 +579,7 @@ bool PathFinderHPATest::key_down(InputState * input_state, SDL_Keycode key, time
 		return true;
 	}
 	if (key == SDLK_r) {
-		_pf->randomize_edges(std::vector<std::string>{"land", "water", "obstacle"});
+		//_pf->randomize_edges(std::vector<std::string>{"land", "water", "obstacle"});
 		return true;
 	}
 	if (key == SDLK_SPACE) {

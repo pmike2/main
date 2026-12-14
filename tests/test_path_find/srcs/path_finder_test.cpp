@@ -55,10 +55,10 @@ PathFinderTest::PathFinderTest(ScreenGL * screengl, time_point t) {
 		std::map<std::string, number>{{"flat", 5.0}, {"down", PATH_FIND_OBSTACLE_THRESH}, {"up", PATH_FIND_OBSTACLE_THRESH}}
 	);
 
-	_pf->compute_clearance();
-
 	_pf->set_vertex("land");
 	_pf->set_edge("flat");
+	
+	_pf->compute_clearance();
 
 	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
@@ -70,6 +70,8 @@ PathFinderTest::PathFinderTest(ScreenGL * screengl, time_point t) {
 	_gmos[0]->_selected = true;*/
 
 	update();
+
+	//std::cout << "Fin init\n";
 
 	//goto_selected_gmos(dest);
 }
@@ -192,7 +194,7 @@ void PathFinderTest::update_font() {
 	std::vector<Text3D> texts_3d;
 
 	for (auto & gmo : _gmos) {
-		texts_3d.push_back(Text3D(std::to_string(gmo->_id), glm::vec3(gmo->_aabb_gmo->_pos.x, gmo->_aabb_gmo->_pos.y, Z_FONT), 0.01, glm::vec4(0.7f, 0.6f, 0.5f, 1.0f)));
+		texts_3d.push_back(Text3D(std::to_string(gmo->_id), glm::vec3(gmo->_aabb_gmo->_pos.x + 0.1 * gmo->_aabb_gmo->_size.x, gmo->_aabb_gmo->_pos.y + 0.1 * gmo->_aabb_gmo->_size.y, Z_FONT), 0.02, glm::vec4(0.7f, 0.6f, 0.5f, 1.0f)));
 	}
 
 	_font->set_text(texts_3d);
@@ -297,6 +299,7 @@ void PathFinderTest::update_grid_edges() {
 
 	context->_active = true;
 
+	context->_n_pts = 0;
 	_pf->_it_v= _pf->_vertices.begin();
 	while (_pf->_it_v!= _pf->_vertices.end()) {
 		_pf->_it_e= _pf->_it_v->second._edges.begin();

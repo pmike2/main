@@ -775,7 +775,7 @@ std::vector<uint> GraphGrid::vertices_in_buffer(const std::vector<uint> & vertic
 
 	col_max += int(buffer_size);
 	if (col_max >= _n_cols) {
-		col_min = _n_cols - 1;
+		col_max = _n_cols - 1;
 	}
 
 	lig_max += int(buffer_size);
