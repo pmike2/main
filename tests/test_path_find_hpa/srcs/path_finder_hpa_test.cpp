@@ -38,7 +38,7 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 
 	uint n_ligs = uint(GRID_SIZE.y / GRID_RESOLUTION.y) + 1;
 	uint n_cols = uint(GRID_SIZE.x / GRID_RESOLUTION.x) + 1;
-	_pf = new PathFinderHPA(true, GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, t);
+	_pf = new PathFinderHPA(true, GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, CLUSTER_SIZE, t);
 
 	_pf->add_gmo_type("infantery", GRID_RESOLUTION.x * 1.5,
 		std::map<std::string, number>{{"land", 0.0}, {"water", PATH_FIND_OBSTACLE_THRESH}, {"obstacle", PATH_FIND_OBSTACLE_THRESH}},

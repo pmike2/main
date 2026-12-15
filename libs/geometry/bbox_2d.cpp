@@ -11,7 +11,33 @@
 #include "bbox_2d.h"
 
 
+// IntAABB_2D --------------------------------------------------------------------------
+IntAABB_2D::IntAABB_2D() {
 
+}
+
+
+IntAABB_2D::IntAABB_2D(int col_min, int col_max, int lig_min, int lig_max) :
+	_col_min(col_min), _col_max(col_max), _lig_min(lig_min), _lig_max(lig_max)
+{
+
+}
+
+
+IntAABB_2D::~IntAABB_2D() {
+
+}
+
+
+bool IntAABB_2D::contains(int col, int lig) {
+	if (col < _col_min || col > _col_max || lig < _lig_min || lig > _lig_max) {
+		return false;
+	}
+	return true;
+}
+
+
+// AABB_2D ------------------------------------------------------------------------------
 AABB_2D::AABB_2D() : _pos(pt_2d(0.0)), _size(pt_2d(0.0)) {
 	update();
 }

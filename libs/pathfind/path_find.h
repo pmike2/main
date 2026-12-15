@@ -100,6 +100,7 @@ struct PathFinder : public GraphGrid {
 	bool is_gmo_expecting_path(GridMovingObject * gmo);
 
 	void parse_input_queue(time_point t);
+	virtual bool path_find(PathFinderInput * input);
 	void anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t);
 
 
@@ -111,5 +112,12 @@ struct PathFinder : public GraphGrid {
 	static uint _next_gmo_id;
 };
 
+
+struct PathFinderSimple : public PathFinder {
+	PathFinderSimple();
+	PathFinderSimple(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t);
+	~PathFinderSimple();
+	bool path_find(PathFinderInput * input) override;
+};
 
 #endif

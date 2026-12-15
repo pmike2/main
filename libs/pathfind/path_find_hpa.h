@@ -20,32 +20,38 @@
 
 struct EntranceHPA {
 	EntranceHPA();
-	EntranceHPA(uint id_start, uint id_end, uint orientation, GridMovingObjectType * type);
+	EntranceHPA(uint id, uint orientation, GridMovingObjectType * type);
 	~EntranceHPA();
 
-	uint _id_start;
-	uint _id_end;
+	uint _id;
 	uint _orientation;
 	GridMovingObjectType * _type;
 };
 
 
 struct ClusterPathHPA {
-	uint _start;
-	uint _goal;
+	ClusterPathHPA();
+	ClusterPathHPA(EntranceHPA * start, EntranceHPA * goal);
+	~ClusterPathHPA();
+
+	EntranceHPA * _start;
+	EntranceHPA * _goal;
 	std::vector<uint> _path;
-	number _weight;
+	std::vector<number> _path_cost;
+	number _total_cost;
 };
 
 
-struct ClusterHPA {
+struct ClusterHPA : IntAABB_2D {
 	ClusterHPA();
-	ClusterHPA(int col_min, int col_max, int lig_min, int lig_max);
+	ClusterHPA(int col_min, int col_max, int lig_min, int lig_max, number resx, number resy);
 	~ClusterHPA();
 
-	int _col_min, _col_max, _lig_min, _lig_max;
+
 	std::array<ClusterHPA *, 4> _neighbours;
 	std::vector<EntranceHPA *> _entrances;
+	std::vector<ClusterPathHPA *> _paths;
+	AABB_2D * _aabb;
 };
 
 
@@ -53,13 +59,17 @@ struct PathFinderHPA : public PathFinder {
 	PathFinderHPA();
 	PathFinderHPA(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, uint cluster_size, time_point t);
 	~PathFinderHPA();
-	void gen_clusters();
 	ClusterHPA * get_cluster_containing_vertex(uint id_vertex);
-	void find_entrances();
+	void gen_clusters();
+	void find_clusters_entrances();
+	void find_cluster_paths();
+	void gen_abstract_graph();
+	void path_find(PathFinderInput * input) override;
 
 
 	uint _cluster_size;
 	std::vector<ClusterHPA *> _clusters;
+	Graph * _abstract_graph;
 };
 
 

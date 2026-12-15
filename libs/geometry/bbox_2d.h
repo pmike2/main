@@ -47,6 +47,20 @@ public:
 };
 
 
+struct IntAABB_2D {
+	IntAABB_2D();
+	IntAABB_2D(int col_min, int col_max, int lig_min, int lig_max);
+	~IntAABB_2D();
+	bool contains(int col, int lig);
+
+
+	int _col_min;
+	int _col_max;
+	int _lig_min;
+	int _lig_max;
+};
+
+
 class BBox_2D {
 public:
 	BBox_2D();

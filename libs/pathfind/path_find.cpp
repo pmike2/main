@@ -429,17 +429,23 @@ void PathFinder::parse_input_queue(time_point t) {
 		return;
 	}
 
-	a_star(_annoted, this, input->_gmo->_gmo_type, pt2id(input->_gmo->_aabb_gmo->_pos), input->_goal, input->_gmo->_path, input->_gmo->_path_cost);
+	bool path_found = path_find(input);
 
 	input->_gmo->_idx_path = 0;
-	if (input->_gmo->_path.empty()) {
-		input->_gmo->_gmo_status = GMO_IDLE;
+	if (path_found) {
+		input->_gmo->_gmo_status = GMO_MOVING;
 	}
 	else {
-		input->_gmo->_gmo_status = GMO_MOVING;
+		input->_gmo->_gmo_status = GMO_IDLE;
 	}
 	
 	delete input;
+}
+
+
+bool PathFinder::path_find(PathFinderInput * input) {
+	std::cerr << "PathFinder::path_find ne devrait pas etre appelé\n";
+	return false;
 }
 
 
@@ -507,5 +513,28 @@ void PathFinder::anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t)
 			gmo->_aabb_gmo->translate(gmo->_speed * gmo->_direction);
 		}
 	}
+}
+
+
+// PathFinderSimple ----------------------------------------------------------------------------
+PathFinderSimple::PathFinderSimple() {
+
+}
+
+
+PathFinderSimple::PathFinderSimple(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t) : 
+	PathFinder(annoted, origin, size, n_ligs, n_cols, t) 
+{
+
+}
+
+
+PathFinderSimple::~PathFinderSimple() {
+
+}
+
+
+void PathFinderSimple::path_find(PathFinderInput * input) {
+	return a_star(_annoted, this, input->_gmo->_gmo_type, pt2id(input->_gmo->_aabb_gmo->_pos), input->_goal, input->_gmo->_path, input->_gmo->_path_cost);
 }
 

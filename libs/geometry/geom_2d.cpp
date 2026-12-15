@@ -41,15 +41,15 @@ bool is_ccw(const std::vector<pt_2d> & pts) {
 // angle -> matrice de rotation
 void rotation_float2mat(float rot, mat_2d & mat) {
 	// glm est en column-major order par défaut -> mat[col][row]
-	mat[0][0]= cos(rot);
-	mat[0][1]= sin(rot);
-	mat[1][0]= -sin(rot);
-	mat[1][1]= cos(rot);
+	mat[0][0] = cos(rot);
+	mat[0][1] = sin(rot);
+	mat[1][0] = -sin(rot);
+	mat[1][1] = cos(rot);
 }
 
 
 bool point_in_aabb2d(const pt_2d & pt, const AABB_2D * aabb) {
-	return ((pt.x>= aabb->_pos.x) && (pt.x<= aabb->_pos.x+ aabb->_size.x) && (pt.y>= aabb->_pos.y) && (pt.y<= aabb->_pos.y+ aabb->_size.y));
+	return (pt.x >= aabb->_pos.x && pt.x <= aabb->_pos.x + aabb->_size.x && pt.y >= aabb->_pos.y && pt.y <= aabb->_pos.y + aabb->_size.y);
 }
 
 

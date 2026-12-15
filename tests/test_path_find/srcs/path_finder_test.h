@@ -68,7 +68,7 @@ struct PathFinderTest {
 
 
 	std::vector<GMOTest *> _gmos;
-	PathFinder * _pf;
+	PathFinderSimple * _pf;
 	GLDrawManager * _gl_draw_manager;
 	Font * _font;
 	ViewSystem * _view_system;

@@ -18,6 +18,7 @@ const pt_2d GRID_RESOLUTION(4.0);*/
 const pt_2d GRID_ORIGIN(-50.0, -50.0);
 const pt_2d GRID_SIZE(100.0, 100.0);
 const pt_2d GRID_RESOLUTION(2.0);
+const uint CLUSTER_SIZE = 5;
 
 
 const number GRID_CENTER_SIZE_RATIO = 0.1;

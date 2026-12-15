@@ -7,6 +7,8 @@
 
 #include "utility/typedefs.h"
 #include "pathfind/graph.h"
+#include "geometry/bbox_2d.h"
+#include "geometry/geom_2d.h"
 
 
 const number PATH_FIND_OBSTACLE_THRESH = 1000.0;
@@ -43,7 +45,7 @@ struct GridMovingObjectType {
 number heuristic(Graph * graph, uint i, uint j);
 number a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
 number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
-void a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost);
+bool a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb = NULL);
 
 
 #endif

@@ -63,7 +63,7 @@ number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from
 }
 
 
-void a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost) {
+bool a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb) {
 	bool verbose = false;
 	std::chrono::steady_clock::time_point begin, end;
 
@@ -92,6 +92,11 @@ void a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start
 		std::vector<uint> nexts = graph->neighbors(current);
 
 		for (auto & next : nexts) {
+			// en dehors de AABB
+			if (aabb != NULL && !point_in_aabb2d(pt_2d(graph->_vertices[next]._pos), aabb)) {
+				continue;
+			}
+
 			// déjà visité
 			if (auto search = close_list.find(next); search != close_list.end()) {
 				continue;
@@ -161,4 +166,9 @@ void a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start
 		}
 		std::cout << "\n";
 	}
+
+	if (result_path.empty()) {
+		return false;
+	}
+	return true;
 }
