@@ -52,22 +52,29 @@ void * Graph::get_vertex_data(uint i) {
 }
 
 
-void Graph::add_vertex(uint i, pt_3d pos) {
+GraphVertex & Graph::add_vertex(uint i, pt_3d pos) {
 	if (!_vertices.count(i)) {
-		GraphVertex v= {};
-		v._pos= pos;
-		_vertices[i]= v;
+		GraphVertex v = {};
+		v._pos = pos;
+		_vertices[i] = v;
+		return v;
 	}
+	return _vertices[i];
 }
 
 
-void Graph::add_edge(uint i, uint j) {
-	if ((_vertices.count(i)) && (_vertices.count(j))) {
-		GraphEdge e;
-		e._start = &_vertices[i];
-		e._end = &_vertices[j];
-		_vertices[i]._edges[j]= e;
+GraphEdge & Graph::add_edge(uint i, uint j) {
+	if (_vertices.count(i) && _vertices.count(j)) {
+		if (!_vertices[i]._edges.count(j)) {
+			GraphEdge e;
+			e._start = &_vertices[i];
+			e._end = &_vertices[j];
+			_vertices[i]._edges[j] = e;
+			return e;
+		}
+		return _vertices[i]._edges[j];
 	}
+	std::cerr << "Graph::add_edge error\n";
 }
 
 
@@ -75,8 +82,8 @@ void Graph::remove_vertex(uint i) {
 	if (_vertices.count(i)) {
 		_vertices.erase(i);
 
-		_it_v= _vertices.begin();
-		while (_it_v!= _vertices.end()) {
+		_it_v = _vertices.begin();
+		while (_it_v != _vertices.end()) {
 			if (_it_v->second._edges.count(i)) {
 				_it_v->second._edges.erase(i);
 			}

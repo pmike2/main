@@ -67,8 +67,8 @@ PathFinder::PathFinder() {
 }
 
 
-PathFinder::PathFinder(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t) : 
-	GraphGrid(origin, size, n_ligs, n_cols), _t_last_path_find(t), _annoted(annoted)
+PathFinder::PathFinder(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t) : 
+	GraphGrid(origin, size, n_ligs, n_cols), _t_last_path_find(t), _a_star_mode(a_star_mode)
 {
 	_it_v= _vertices.begin();
 	while (_it_v!= _vertices.end()) {
@@ -522,8 +522,8 @@ PathFinderSimple::PathFinderSimple() {
 }
 
 
-PathFinderSimple::PathFinderSimple(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t) : 
-	PathFinder(annoted, origin, size, n_ligs, n_cols, t) 
+PathFinderSimple::PathFinderSimple(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t) : 
+	PathFinder(a_star_mode, origin, size, n_ligs, n_cols, t) 
 {
 
 }
@@ -534,7 +534,7 @@ PathFinderSimple::~PathFinderSimple() {
 }
 
 
-void PathFinderSimple::path_find(PathFinderInput * input) {
-	return a_star(_annoted, this, input->_gmo->_gmo_type, pt2id(input->_gmo->_aabb_gmo->_pos), input->_goal, input->_gmo->_path, input->_gmo->_path_cost);
+bool PathFinderSimple::path_find(PathFinderInput * input) {
+	return a_star(_a_star_mode, this, input->_gmo->_gmo_type, pt2id(input->_gmo->_aabb_gmo->_pos), input->_goal, input->_gmo->_path, input->_gmo->_path_cost);
 }
 

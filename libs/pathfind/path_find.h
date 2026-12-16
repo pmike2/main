@@ -58,7 +58,7 @@ struct PathFinderInput {
 
 struct PathFinder : public GraphGrid {
 	PathFinder();
-	PathFinder(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t);
+	PathFinder(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t);
 	~PathFinder();
 
 	void add_gmo_type(std::string name, number size, std::map<std::string, number> vertex_cost, std::map<std::string, number> edge_cost);
@@ -104,7 +104,7 @@ struct PathFinder : public GraphGrid {
 	void anim_gmos(std::vector<GridMovingObject *> & gmos, time_point t);
 
 
-	bool _annoted;
+	A_STAR_MODE _a_star_mode;
 	std::vector<GridMovingObjectType *> _gmo_types;
 	std::deque<PathFinderInput *> _inputs;
 	time_point _t_last_path_find;
@@ -115,7 +115,7 @@ struct PathFinder : public GraphGrid {
 
 struct PathFinderSimple : public PathFinder {
 	PathFinderSimple();
-	PathFinderSimple(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t);
+	PathFinderSimple(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, time_point t);
 	~PathFinderSimple();
 	bool path_find(PathFinderInput * input) override;
 };

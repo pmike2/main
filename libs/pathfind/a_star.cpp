@@ -34,8 +34,6 @@ number heuristic(Graph * graph, uint i, uint j) {
 }
 
 
-
-
 number a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to) {
 	AStarEdgeData * edge_data = (AStarEdgeData *)(graph->get_edge_data(from, to));
 	number result = type->_edge_cost[edge_data->_type];
@@ -45,8 +43,6 @@ number a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint t
 
 	return result;
 }
-
-
 
 
 number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to) {
@@ -63,7 +59,13 @@ number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from
 }
 
 
-bool a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb) {
+number abstract_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to) {
+	AStarEdgeData * edge_data = (AStarEdgeData *)(graph->get_edge_data(from, to));
+	return edge_data->_weight[type->_name];
+}
+
+
+bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb) {
 	bool verbose = false;
 	std::chrono::steady_clock::time_point begin, end;
 
@@ -104,11 +106,14 @@ bool a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start
 
 			n_cost_call++;
 			number new_cost = cost_so_far[current];
-			if (annoted) {
+			if (mode == A_STAR_ANNOTED) {
 				new_cost += annoted_a_star_cost(graph, type, current, next);
 			}
-			else {
+			else if (mode == A_STAR_SIMPLE) {
 				new_cost += a_star_cost(graph, type, current, next);
+			}
+			else if (mode == A_STAR_ABSTRACT) {
+				new_cost += abstract_a_star_cost(graph, type, current, next);
 			}
 			
 			if (!cost_so_far.count(next) || new_cost < cost_so_far[next]) {

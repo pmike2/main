@@ -6,7 +6,7 @@
 #include <set>
 #include <algorithm>
 #include <array>
-#include <map>
+#include <unordered_map>
 
 #include <glm/glm.hpp>
 
@@ -18,6 +18,10 @@
 #include "pathfind/path_find.h"
 
 
+std::string ids2str(uint from, uint to);
+//uint_pair str2ids(std::string s);
+
+
 struct EntranceHPA {
 	EntranceHPA();
 	EntranceHPA(uint id, uint orientation, GridMovingObjectType * type);
@@ -26,16 +30,58 @@ struct EntranceHPA {
 	uint _id;
 	uint _orientation;
 	GridMovingObjectType * _type;
+	EntranceHPA * _neighbour;
 };
 
 
-struct ClusterPathHPA {
-	ClusterPathHPA();
-	ClusterPathHPA(EntranceHPA * start, EntranceHPA * goal);
-	~ClusterPathHPA();
+/*struct EntrancePathHPA {
+	EntrancePathHPA();
+	EntrancePathHPA(EntranceHPA * start, EntranceHPA * goal);
+	~EntrancePathHPA();
 
 	EntranceHPA * _start;
 	EntranceHPA * _goal;
+	std::vector<uint> _path;
+	std::vector<number> _path_cost;
+	number _total_cost;
+};
+
+
+struct NodeEntrancePathHPA {
+	NodeEntrancePathHPA();
+	NodeEntrancePathHPA(uint start, uint goal);
+	~NodeEntrancePathHPA();
+
+
+	uint _start;
+	uint _goal;
+	std::vector<uint> _path;
+	std::vector<number> _path_cost;
+	number _total_cost;
+};*/
+
+struct PathHPA {
+	PathHPA();
+	PathHPA(GridMovingObjectType * type, uint start, uint goal);
+	~PathHPA();
+
+
+	GridMovingObjectType * _type;
+	uint _start;
+	uint _goal;
+	std::vector<uint> _path;
+	std::vector<number> _path_cost;
+	number _total_cost;
+};
+
+
+struct AbstractPathHPA {
+	AbstractPathHPA();
+	AbstractPathHPA(uint start, uint goal);
+	~AbstractPathHPA();
+
+	uint _start;
+	uint _goal;
 	std::vector<uint> _path;
 	std::vector<number> _path_cost;
 	number _total_cost;
@@ -50,21 +96,25 @@ struct ClusterHPA : IntAABB_2D {
 
 	std::array<ClusterHPA *, 4> _neighbours;
 	std::vector<EntranceHPA *> _entrances;
-	std::vector<ClusterPathHPA *> _paths;
+	//std::vector<EntrancePathHPA *> _entrances_paths;
+	//std::vector<NodeEntrancePathHPA *> _extremities_paths;
+	std::unordered_map<std::string, PathHPA *> _entrances_paths;
+	std::unordered_map<uint, PathHPA *> _extremities_paths;
 	AABB_2D * _aabb;
 };
 
 
 struct PathFinderHPA : public PathFinder {
 	PathFinderHPA();
-	PathFinderHPA(bool annoted, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, uint cluster_size, time_point t);
+	PathFinderHPA(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, uint cluster_size, time_point t);
 	~PathFinderHPA();
 	ClusterHPA * get_cluster_containing_vertex(uint id_vertex);
 	void gen_clusters();
 	void find_clusters_entrances();
 	void find_cluster_paths();
 	void gen_abstract_graph();
-	void path_find(PathFinderInput * input) override;
+	void compute_abstract_graph();
+	bool path_find(PathFinderInput * input) override;
 
 
 	uint _cluster_size;

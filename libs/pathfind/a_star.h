@@ -11,6 +11,8 @@
 #include "geometry/geom_2d.h"
 
 
+enum A_STAR_MODE {A_STAR_SIMPLE, A_STAR_ANNOTED, A_STAR_ABSTRACT};
+
 const number PATH_FIND_OBSTACLE_THRESH = 1000.0;
 
 const uint GMO_TYPE_MAX_N_GRID_SIZE = 5;
@@ -25,6 +27,7 @@ struct AStarVertexData {
 
 struct AStarEdgeData {
 	std::string _type;
+	std::map<std::string, number> _weight; // utilisé dans le cas abstract
 };
 
 
@@ -45,7 +48,8 @@ struct GridMovingObjectType {
 number heuristic(Graph * graph, uint i, uint j);
 number a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
 number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
-bool a_star(bool annoted, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb = NULL);
+number abstract_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
+bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb = NULL);
 
 
 #endif

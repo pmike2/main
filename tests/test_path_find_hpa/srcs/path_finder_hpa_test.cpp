@@ -38,7 +38,7 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 
 	uint n_ligs = uint(GRID_SIZE.y / GRID_RESOLUTION.y) + 1;
 	uint n_cols = uint(GRID_SIZE.x / GRID_RESOLUTION.x) + 1;
-	_pf = new PathFinderHPA(true, GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, CLUSTER_SIZE, t);
+	_pf = new PathFinderHPA(A_STAR_ANNOTED, GRID_ORIGIN, GRID_SIZE, n_ligs, n_cols, CLUSTER_SIZE, t);
 
 	_pf->add_gmo_type("infantery", GRID_RESOLUTION.x * 1.5,
 		std::map<std::string, number>{{"land", 0.0}, {"water", PATH_FIND_OBSTACLE_THRESH}, {"obstacle", PATH_FIND_OBSTACLE_THRESH}},
@@ -59,6 +59,7 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	_pf->set_edge("flat");
 
 	_pf->compute_clearance();
+	_pf->compute_abstract_graph();
 
 	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
@@ -584,6 +585,7 @@ bool PathFinderHPATest::key_down(InputState * input_state, SDL_Keycode key, time
 	}
 	if (key == SDLK_SPACE) {
 		_pf->compute_clearance();
+		_pf->compute_abstract_graph();
 		update_grid_edges();
 		update_grid_centers();
 		/*for (auto & gmo : _gmos) {
