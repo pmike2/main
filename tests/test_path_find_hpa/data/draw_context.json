@@ -13,6 +13,7 @@
 		"grid_edges" : {"shader" : "grid", "mode" : "GL_LINES"},
 		"gmos" : {"shader" : "grid", "mode" : "GL_TRIANGLES"},
 		"gmos_path" : {"shader" : "line", "mode" : "GL_LINES"},
-		"select" : {"shader" : "select", "mode" : "GL_LINES"}
+		"select" : {"shader" : "select", "mode" : "GL_LINES"},
+		"entrances" : {"shader" : "grid", "mode" : "GL_TRIANGLES"}
 	}
 }

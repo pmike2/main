@@ -22,12 +22,14 @@ const uint CLUSTER_SIZE = 5;
 
 
 const number GRID_CENTER_SIZE_RATIO = 0.1;
+const number ENTRANCE_CENTER_SIZE_RATIO = 0.2;
 
 const float Z_EDGE = 0.0;
 const float Z_CENTER = 0.01;
 const float Z_GMO = 0.02;
 const float Z_GMO_PATH = 0.03;
 const float Z_FONT = 0.04;
+const float Z_ENTRANCES = 0.05;
 
 const glm::vec4 SELECT_COLOR(1.0f, 1.0f, 0.0f, 0.5f);
 

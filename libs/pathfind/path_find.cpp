@@ -198,7 +198,7 @@ void PathFinder::compute_clearance() {
 					}
 
 					clearance++;
-					if (clearance > GMO_TYPE_MAX_N_GRID_SIZE) {
+					if (clearance >= GMO_TYPE_MAX_N_GRID_SIZE) {
 						break;
 					}
 				}
@@ -359,19 +359,33 @@ void PathFinder::set_edge(pt_2d center, number size, std::string type) {
 
 bool PathFinder::is_vertex_obstacle(GridMovingObjectType * gmo_type, const GraphVertex & vertex) {
 	AStarVertexData * vertex_data = get_vertex_data(vertex);
+
 	if (gmo_type->_vertex_cost[vertex_data->_type] >= PATH_FIND_OBSTACLE_THRESH) {
 		return true;
 	}
+
+	/*if (_a_star_mode == A_STAR_SIMPLE && gmo_type->_vertex_cost[vertex_data->_type] >= PATH_FIND_OBSTACLE_THRESH) {
+		return true;
+	}
+	if (_a_star_mode == A_STAR_ANNOTED && vertex_data->_clearance[gmo_type->_name] < gmo_type->_n_grid_size) {
+		return true;
+	}*/
+
+	// ------------------
+	// TODO : que faire pour abstract ?
+	// ------------------
+
 	return false;
 }
 
 
 bool PathFinder::is_vertex_obstacle(GridMovingObjectType * gmo_type, uint id_vertex) {
-	AStarVertexData * vertex_data = get_vertex_data(id_vertex);
+	return is_vertex_obstacle(gmo_type, get_vertex(id_vertex));
+	/*AStarVertexData * vertex_data = get_vertex_data(id_vertex);
 	if (gmo_type->_vertex_cost[vertex_data->_type] >= PATH_FIND_OBSTACLE_THRESH) {
 		return true;
 	}
-	return false;
+	return false;*/
 }
 
 

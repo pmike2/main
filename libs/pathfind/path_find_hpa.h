@@ -26,6 +26,8 @@ struct EntranceHPA {
 	EntranceHPA();
 	EntranceHPA(uint id, uint orientation, GridMovingObjectType * type);
 	~EntranceHPA();
+	friend std::ostream & operator << (std::ostream & os, EntranceHPA & e);
+
 
 	uint _id;
 	uint _orientation;
@@ -60,10 +62,12 @@ struct NodeEntrancePathHPA {
 	number _total_cost;
 };*/
 
+
 struct PathHPA {
 	PathHPA();
 	PathHPA(GridMovingObjectType * type, uint start, uint goal);
 	~PathHPA();
+	friend std::ostream & operator << (std::ostream & os, PathHPA & p);
 
 
 	GridMovingObjectType * _type;
@@ -92,6 +96,8 @@ struct ClusterHPA : IntAABB_2D {
 	ClusterHPA();
 	ClusterHPA(int col_min, int col_max, int lig_min, int lig_max, number resx, number resy);
 	~ClusterHPA();
+	void clear();
+	friend std::ostream & operator << (std::ostream & os, ClusterHPA & c);
 
 
 	std::array<ClusterHPA *, 4> _neighbours;
@@ -108,6 +114,7 @@ struct PathFinderHPA : public PathFinder {
 	PathFinderHPA();
 	PathFinderHPA(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, uint n_ligs, uint n_cols, uint cluster_size, time_point t);
 	~PathFinderHPA();
+	ClusterHPA * get_cluster_containing_vertex(int col, int lig);
 	ClusterHPA * get_cluster_containing_vertex(uint id_vertex);
 	void gen_clusters();
 	void find_clusters_entrances();
@@ -115,6 +122,8 @@ struct PathFinderHPA : public PathFinder {
 	void gen_abstract_graph();
 	void compute_abstract_graph();
 	bool path_find(PathFinderInput * input) override;
+	void clear();
+	friend std::ostream & operator << (std::ostream & os, PathFinderHPA & p);
 
 
 	uint _cluster_size;

@@ -61,6 +61,8 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	_pf->compute_clearance();
 	_pf->compute_abstract_graph();
 
+	std::cout << *_pf;
+
 	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
 
@@ -73,6 +75,8 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	update();
 
 	//goto_selected_gmos(dest);
+
+	mouse_over_id = 0;
 }
 
 
@@ -121,6 +125,7 @@ void PathFinderHPATest::anim(time_point t) {
 
 void PathFinderHPATest::draw_font() {
 	_font->draw_3d(_view_system->_world2clip);
+	_font->draw();
 }
 
 
@@ -178,6 +183,16 @@ void PathFinderHPATest::draw_select() {
 }
 
 
+void PathFinderHPATest::draw_entrances() {
+	GLDrawContext * context = _gl_draw_manager->get_context("entrances");
+	context->activate();
+	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(_view_system->_world2clip)));
+	context->set_uniform("z", Z_ENTRANCES);
+	context->draw();
+	context->deactivate();
+}
+
+
 void PathFinderHPATest::draw() {
 	_repere->draw();
 	draw_grid_centers();
@@ -186,17 +201,39 @@ void PathFinderHPATest::draw() {
 	draw_gmos_path();
 	draw_select();
 	draw_font();
+	draw_entrances();
 }
 
 
 void PathFinderHPATest::update_font() {
 	std::vector<Text3D> texts_3d;
-
 	for (auto & gmo : _gmos) {
 		texts_3d.push_back(Text3D(std::to_string(gmo->_id), glm::vec3(gmo->_aabb_gmo->_pos.x + 0.1 * gmo->_aabb_gmo->_size.x, gmo->_aabb_gmo->_pos.y + 0.1 * gmo->_aabb_gmo->_size.y, Z_FONT), 0.02, glm::vec4(0.7f, 0.6f, 0.5f, 1.0f)));
 	}
-
 	_font->set_text(texts_3d);
+
+	std::vector<Text> texts_2d;
+
+
+	AStarVertexData * vertex_data = _pf->get_vertex_data(mouse_over_id);
+
+	int_pair p = _pf->id2col_lig(mouse_over_id);
+	std::string s;
+	s = "id=" + std::to_string(mouse_over_id);
+	s+= " ; col_lig=(" + std::to_string(p.first) + " ; " + std::to_string(p.second) + ")";
+	s += " ; type=" + vertex_data->_type;
+	for (auto & c : vertex_data->_clearance) {
+		s += " ; " + c.first + "=" + std::to_string(c.second);
+	}
+	
+	texts_2d.push_back(Text(s, glm::vec2(-4.5, 4.5), 0.003, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
+
+	float y = 3.5;
+	for (auto & entrance : entrances_over_id) {
+		texts_2d.push_back(Text(entrance->_type->_name, glm::vec2(-4.5, y), 0.005, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
+		y -= 0.5;
+	}
+	_font->set_text(texts_2d);
 }
 
 
@@ -467,6 +504,65 @@ void PathFinderHPATest::update_gmos_path() {
 }
 
 
+void PathFinderHPATest::update_entrances() {
+	GLDrawContext * context= _gl_draw_manager->get_context("entrances");
+
+	context->_active = true;
+	context->_n_pts = 0;
+	for (auto & cluster : _pf->_clusters) {
+		for (auto & entrance : cluster->_entrances) {
+			if (entrance->_type->_name == "infantery") {
+				context->_n_pts += 6;
+			}
+		}
+	}
+
+	float * data = new float[context->data_size()];
+	float * ptr = data;
+
+	for (auto & cluster : _pf->_clusters) {
+		for (auto & entrance : cluster->_entrances) {
+			if (entrance->_type->_name != "infantery") {
+				continue;
+			}
+
+			pt_2d center = _pf->id2pt_2d(entrance->_id);
+
+			pt_2d pt1 = center + pt_2d(-1.0 * _pf->_resolution.x * ENTRANCE_CENTER_SIZE_RATIO, -1.0 * _pf->_resolution.y * ENTRANCE_CENTER_SIZE_RATIO);
+			pt_2d pt2 = center + pt_2d(1.0 * _pf->_resolution.x * ENTRANCE_CENTER_SIZE_RATIO, -1.0 * _pf->_resolution.y * ENTRANCE_CENTER_SIZE_RATIO);
+			pt_2d pt3 = center + pt_2d(1.0 * _pf->_resolution.x * ENTRANCE_CENTER_SIZE_RATIO, 1.0 * _pf->_resolution.y * ENTRANCE_CENTER_SIZE_RATIO);
+			pt_2d pt4 = center + pt_2d(-1.0 * _pf->_resolution.x * ENTRANCE_CENTER_SIZE_RATIO, 1.0 * _pf->_resolution.y * ENTRANCE_CENTER_SIZE_RATIO);
+
+			pt_2d pts[6] = {pt1, pt2, pt3, pt1, pt3, pt4};
+
+			glm::vec4 vertex_color;
+			if (entrance->_type->_name == "infantery") {
+				vertex_color = glm::vec4(1.0, 0.0, 0.0, 0.8);
+			}
+			else if (entrance->_type->_name == "tank") {
+				vertex_color = glm::vec4(0.0, 1.0, 0.0, 0.8);
+			}
+			else if (entrance->_type->_name == "boat") {
+				vertex_color = glm::vec4(0.0, 0.0, 1.0, 0.8);
+			}
+
+			for (uint i=0; i<6; ++i) {
+				ptr[0] = float(pts[i].x);
+				ptr[1] = float(pts[i].y);
+				ptr[2] = vertex_color.r;
+				ptr[3] = vertex_color.g;
+				ptr[4] = vertex_color.b;
+				ptr[5] = vertex_color.a;
+				ptr += 6;
+			}
+		}
+	}
+
+	context->set_data(data);
+	delete[] data;
+}
+
+
 void PathFinderHPATest::update() {
 	update_grid_centers();
 	update_grid_edges();
@@ -474,6 +570,7 @@ void PathFinderHPATest::update() {
 	update_gmos_path();
 	update_select();
 	update_font();
+	update_entrances();
 }
 
 
@@ -542,6 +639,16 @@ bool PathFinderHPATest::mouse_button_up(InputState * input_state, time_point t) 
 
 bool PathFinderHPATest::mouse_motion(InputState * input_state, time_point t) {
 	pt_2d pt = _view_system->screen2world(input_state->_x, input_state->_y, 0.0);
+
+	mouse_over_id = _pf->pt2closest_id(pt);
+	entrances_over_id.clear();
+	for (auto & cluster : _pf->_clusters) {
+		for (auto & entrance : cluster->_entrances) {
+			if (entrance->_id == mouse_over_id) {
+				entrances_over_id.push_back(entrance);
+			}
+		}
+	}
 
 	if (input_state->_keys[SDLK_w]) {
 		_pf->set_edge(pt, GRID_RESOLUTION.x * 2.0, "flat");

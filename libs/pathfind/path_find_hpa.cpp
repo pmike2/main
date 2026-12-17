@@ -32,6 +32,11 @@ EntranceHPA::~EntranceHPA() {
 }
 
 
+std::ostream & operator << (std::ostream & os, EntranceHPA & e) {
+	os << "id = " << e._id << " ; orientation = " << e._orientation << " ; type = " << e._type->_name;
+	return os;
+}
+
 // EntrancePathHPA ------------------------------------------------------------------------------------------
 /*EntrancePathHPA::EntrancePathHPA() {
 
@@ -79,6 +84,12 @@ PathHPA::~PathHPA() {
 }
 
 
+std::ostream & operator << (std::ostream & os, PathHPA & p) {
+	os << "start = " << p._start << " ; goal = " << p._goal << " ; path size = " << p._path.size() << " ; total_cost = " << p._total_cost;
+	return os;
+}
+
+
 // AbstractPathHPA -----------------------------------------------------------------------------------------
 AbstractPathHPA::AbstractPathHPA() {
 
@@ -118,6 +129,47 @@ ClusterHPA::~ClusterHPA() {
 }
 
 
+void ClusterHPA::clear() {
+	for (auto & entrance : _entrances) {
+		delete entrance;
+	}
+	_entrances.clear();
+	for (auto & path : _entrances_paths) {
+		delete path.second;
+	}
+	_entrances_paths.clear();
+	for (auto & path : _extremities_paths) {
+		delete path.second;
+	}
+	_extremities_paths.clear();
+}
+
+
+std::ostream & operator << (std::ostream & os, ClusterHPA & c) {
+	os << "col_min = " << c._col_min << " ; col_max = " << c._col_max << " ; lig_min = " << c._lig_min << " ; lig_max = " << c._lig_max << "\n";
+	for (uint i=0; i<4; ++i) {
+		if (c._neighbours[i] != NULL) {
+			os << "neighbour " << i << " = ";
+			os << "col_min = " << c._neighbours[i]->_col_min << " ; col_max = " << c._neighbours[i]->_col_max << " ; lig_min = " << c._neighbours[i]->_lig_min << " ; lig_max = " << c._neighbours[i]->_lig_max << "\n";
+		}
+	}
+
+	os << "Entrances :\n";
+	for (auto & entrance : c._entrances) {
+		os << "\t" << *entrance << "\n";
+	}
+	os << "Entrances paths :\n";
+	for (auto & entrance_path : c._entrances_paths) {
+		os << "\t" << entrance_path.first << " -> " << *entrance_path.second << "\n";
+	}
+	os << "Extremities paths :\n";
+	for (auto & extremities_path : c._extremities_paths) {
+		os << "\t" << extremities_path.first << " -> " << *extremities_path.second << "\n";
+	}
+	return os;
+}
+
+
 // PathFinderHPA -------------------------------------------------------------------------------------------
 PathFinderHPA::PathFinderHPA() {
 
@@ -137,46 +189,91 @@ PathFinderHPA::~PathFinderHPA() {
 }
 
 
-ClusterHPA * PathFinderHPA::get_cluster_containing_vertex(uint id_vertex) {
-	int_pair col_lig = id2col_lig(id_vertex);
-	int col_min_cluster = col_lig.first / int(_cluster_size);
-	int lig_min_cluster = col_lig.second / int(_cluster_size);
+ClusterHPA * PathFinderHPA::get_cluster_containing_vertex(int col, int lig) {
+	/*int col_min_cluster = _cluster_size * (col / _cluster_size);
+	int lig_min_cluster = _cluster_size * (lig / _cluster_size);
 	for (auto & cluster : _clusters) {
 		if (cluster->_col_min == col_min_cluster && cluster->_lig_min == lig_min_cluster) {
 			return cluster;
 		}
+	}*/
+	
+	for (auto & cluster : _clusters) {
+		if (col >= cluster->_col_min && col <= cluster->_col_max && lig >= cluster->_lig_min && lig <= cluster->_lig_max) {
+			return cluster;
+		}
 	}
-	std::cerr << "PathFinderHPA::get_cluster_containing_vertex : id_vertex = " << id_vertex << " non trouvé\n";
+
+	std::cerr << "PathFinderHPA::get_cluster_containing_vertex : col = " << col << " ; lig = " << lig << " non trouvé\n";
 	return NULL;
 }
 
 
+ClusterHPA * PathFinderHPA::get_cluster_containing_vertex(uint id_vertex) {
+	int_pair col_lig = id2col_lig(id_vertex);
+	return get_cluster_containing_vertex(col_lig.first, col_lig.second);
+}
+
+
 void PathFinderHPA::gen_clusters() {
-	uint id_vertex = 0;
-	while (id_vertex < _n_ligs * _n_cols) {
-		int_pair col_lig = id2col_lig(id_vertex);
-		ClusterHPA * cluster = new ClusterHPA(col_lig.first, col_lig.first + int(_cluster_size) - 1, col_lig.second, col_lig.second + int(_cluster_size) - 1, _resolution.x, _resolution.y);
-		_clusters.push_back(cluster);
-		if (id_vertex == _n_cols - _cluster_size) {
-			id_vertex += _cluster_size * _n_cols;
-		}
-		else {
-			id_vertex += _cluster_size;
+	std::vector<int> cols;
+	int col = 0;
+	while (col < _n_cols) {
+		cols.push_back(col);
+		col += _cluster_size;
+	}
+	if (_n_cols - cols[cols.size() - 1] < _cluster_size) {
+		cols.pop_back();
+	}
+
+	std::vector<int> ligs;
+	int lig = 0;
+	while (lig < _n_ligs) {
+		ligs.push_back(lig);
+		lig += _cluster_size;
+	}
+	if (_n_ligs - ligs[ligs.size() - 1] < _cluster_size) {
+		ligs.pop_back();
+	}
+
+	for (uint idx_lig=0; idx_lig<ligs.size(); ++idx_lig) {
+		for (uint idx_col=0; idx_col<cols.size(); ++idx_col) {
+			
+			int col_min = cols[idx_col];
+			int col_max;
+			if (idx_col == cols.size() - 1) {
+				col_max = _n_cols - 1;
+			}
+			else {
+				col_max = cols[idx_col + 1];
+			}
+
+			int lig_min = ligs[idx_lig];
+			int lig_max;
+			if (idx_lig == ligs.size() - 1) {
+				lig_max = _n_ligs - 1;
+			}
+			else {
+				lig_max = ligs[idx_lig + 1];
+			}
+
+			ClusterHPA * cluster = new ClusterHPA(col_min, col_max, lig_min, lig_max, _resolution.x, _resolution.y);
+			_clusters.push_back(cluster);
 		}
 	}
 
 	for (auto & cluster : _clusters) {
 		if (cluster->_col_max < _n_cols - 1) {
-			cluster->_neighbours[0] = get_cluster_containing_vertex(col_lig2id(cluster->_col_max + 1, cluster->_lig_min));
+			cluster->_neighbours[0] = get_cluster_containing_vertex(cluster->_col_max + 1, cluster->_lig_min);
 		}
 		if (cluster->_lig_max < _n_ligs - 1) {
-			cluster->_neighbours[1] = get_cluster_containing_vertex(col_lig2id(cluster->_col_min, cluster->_lig_max + 1));
+			cluster->_neighbours[1] = get_cluster_containing_vertex(cluster->_col_min, cluster->_lig_max + 1);
 		}
-		if (cluster->_col_min > _cluster_size) {
-			cluster->_neighbours[2] = get_cluster_containing_vertex(col_lig2id(cluster->_col_min - 1, cluster->_lig_min));
+		if (cluster->_col_min > 0) {
+			cluster->_neighbours[2] = get_cluster_containing_vertex(cluster->_col_min - 1, cluster->_lig_min);
 		}
-		if (cluster->_lig_min > _cluster_size) {
-			cluster->_neighbours[3] = get_cluster_containing_vertex(col_lig2id(cluster->_col_min, cluster->_lig_min - 1));
+		if (cluster->_lig_min > 0) {
+			cluster->_neighbours[3] = get_cluster_containing_vertex(cluster->_col_min, cluster->_lig_min - 1);
 		}
 	}
 }
@@ -185,88 +282,126 @@ void PathFinderHPA::gen_clusters() {
 void PathFinderHPA::find_clusters_entrances() {
 	for (auto & gmo_type : _gmo_types) {
 		for (auto & cluster : _clusters) {
-			int id_start = -1;
-			int id_start2 = -1;
-			int id_end = -1;
-			int id_end2 = -1;
+			int col_min = -1;
+			int col_max = -1;
+			int lig_min = -1;
+			int lig_max = -1;
 			uint max_clearance = 0;
+			bool entrance_end = false;
 
 			// South
 			if (cluster->_neighbours[3] != NULL) {
 				ClusterHPA * cluster2 = cluster->_neighbours[3];
 				for (int i=0; i<_cluster_size; ++i) {
-					if (is_vertex_obstacle(gmo_type, col_lig2id(cluster->_col_min + i, cluster->_lig_min)) || 
-						is_vertex_obstacle(gmo_type, col_lig2id(cluster->_col_min + i, cluster->_lig_min - 1))) {
-						id_start = -1;
+					if (is_vertex_obstacle(gmo_type, cluster->_col_min + i, cluster->_lig_min) || 
+						is_vertex_obstacle(gmo_type, cluster->_col_min + i, cluster->_lig_min - 1)) {
+						if (col_min >= 0) {
+							entrance_end = true;
+						}
+						else {
+							col_min = -1;
+						}
 					}
 					else {
-						uint id = col_lig2id(cluster->_col_min + i, cluster->_lig_min);
-						uint id2 = col_lig2id(cluster->_col_min + i, cluster->_lig_min - 1);
-						AStarVertexData * vertex_data = get_vertex_data(id);
-						AStarVertexData * vertex_data2 = get_vertex_data(id2);
+						AStarVertexData * vertex_data = get_vertex_data(cluster->_col_min + i, cluster->_lig_min);
+						AStarVertexData * vertex_data2 = get_vertex_data(cluster->_col_min + i, cluster->_lig_min - 1);
 						uint clearance = std::min(vertex_data->_clearance[gmo_type->_name], vertex_data2->_clearance[gmo_type->_name]);
-						if (id_start < 0) {
-							id_start = id;
-							id_start2 = id2;
+						if (col_min < 0) {
+							col_min = cluster->_col_min + i;
+							col_max = cluster->_col_min + i;
 							max_clearance = clearance;
 						}
 						else {
 							if (clearance < max_clearance) {
-								EntranceHPA * entrance = new EntranceHPA((id_start + id_end) / 2, 3, gmo_type);
-								EntranceHPA * entrance2 = new EntranceHPA((id_start2 + id_end2) / 2, 1, gmo_type);
-								entrance->_neighbour = entrance2;
-								entrance2->_neighbour = entrance;
-								cluster->_entrances.push_back(entrance);
-								cluster2->_entrances.push_back(entrance2);
+								entrance_end = true;
 							}
 							else {
-								id_end = id;
-								id_end2 = id2;
+								col_max = cluster->_col_min + i;
 							}
 						}
+					}
+
+					if (col_min >= 0 && i == _cluster_size - 1) {
+						entrance_end = true;
+					}
+
+					if (entrance_end) {
+						int col_middle = (col_min + col_max) / 2;
+						uint id = col_lig2id(col_middle, cluster->_lig_min);
+						uint id2 = col_lig2id(col_middle, cluster->_lig_min - 1);
+						EntranceHPA * entrance = new EntranceHPA(id, 3, gmo_type);
+						EntranceHPA * entrance2 = new EntranceHPA(id2, 1, gmo_type);
+						entrance->_neighbour = entrance2;
+						entrance2->_neighbour = entrance;
+						cluster->_entrances.push_back(entrance);
+						cluster2->_entrances.push_back(entrance2);
+
+						col_min = -1;
+						col_max = -1;
+						max_clearance = 0;
+						entrance_end = false;
 					}
 				}
 			}
 
-			id_start = -1;
-			id_start2 = -1;
-			id_end = -1;
-			id_end2 = -1;
-			max_clearance = 0;
+			continue;
 
-			// East
+			col_min = -1;
+			col_max = -1;
+			lig_min = -1;
+			lig_max = -1;
+			max_clearance = 0;
+			entrance_end = false;
+
+			// West
 			if (cluster->_neighbours[2] != NULL) {
 				ClusterHPA * cluster2 = cluster->_neighbours[2];
 				for (int i=0; i<_cluster_size; ++i) {
-					if (is_vertex_obstacle(gmo_type, col_lig2id(cluster->_col_min, cluster->_lig_min + i)) || 
-						is_vertex_obstacle(gmo_type, col_lig2id(cluster->_col_min - 1, cluster->_lig_min + i))) {
-						id_start = -1;
+					if (is_vertex_obstacle(gmo_type, cluster->_col_min, cluster->_lig_min + i) || 
+						is_vertex_obstacle(gmo_type, cluster->_col_min - 1, cluster->_lig_min + i)) {
+						if (lig_min >= 0) {
+							entrance_end = true;
+						}
+						else {
+							lig_min = -1;
+						}
 					}
 					else {
-						uint id = col_lig2id(cluster->_col_min, cluster->_lig_min + i);
-						uint id2 = col_lig2id(cluster->_col_min - 1, cluster->_lig_min + i);
-						AStarVertexData * vertex_data = get_vertex_data(id);
-						AStarVertexData * vertex_data2 = get_vertex_data(id2);
+						AStarVertexData * vertex_data = get_vertex_data(cluster->_col_min, cluster->_lig_min + i);
+						AStarVertexData * vertex_data2 = get_vertex_data(cluster->_col_min - 1, cluster->_lig_min + i);
 						uint clearance = std::min(vertex_data->_clearance[gmo_type->_name], vertex_data2->_clearance[gmo_type->_name]);
-						if (id_start < 0) {
-							id_start = id;
-							id_start2 = id2;
+						if (lig_min < 0) {
+							lig_min = cluster->_lig_min + i;
+							lig_max = cluster->_lig_min + i;
 							max_clearance = clearance;
 						}
 						else {
 							if (clearance < max_clearance) {
-								EntranceHPA * entrance = new EntranceHPA((id_start + id_end) / 2, 3, gmo_type);
-								EntranceHPA * entrance2 = new EntranceHPA((id_start2 + id_end2) / 2, 1, gmo_type);
-								entrance->_neighbour = entrance2;
-								entrance2->_neighbour = entrance;
-								cluster->_entrances.push_back(entrance);
-								cluster2->_entrances.push_back(entrance2);
+								entrance_end = true;
 							}
 							else {
-								id_end = id;
-								id_end2 = id2;
+								lig_max = cluster->_lig_min + i;
 							}
 						}
+					}
+
+					if (lig_min >= 0 && i == _cluster_size - 1) {
+						entrance_end = true;
+					}
+
+					if (entrance_end) {
+						int lig_middle = (lig_min + lig_max) / 2;
+						uint id = col_lig2id(cluster->_col_min, lig_middle);
+						uint id2 = col_lig2id(cluster->_col_min - 1, lig_middle);
+						EntranceHPA * entrance = new EntranceHPA(id, 3, gmo_type);
+						EntranceHPA * entrance2 = new EntranceHPA(id2, 1, gmo_type);
+						entrance->_neighbour = entrance2;
+						entrance2->_neighbour = entrance;
+						cluster->_entrances.push_back(entrance);
+						cluster2->_entrances.push_back(entrance2);
+					}
+					else {
+						lig_max = cluster->_lig_min + i;
 					}
 				}
 			}
@@ -302,8 +437,6 @@ void PathFinderHPA::find_cluster_paths() {
 
 
 void PathFinderHPA::gen_abstract_graph() {
-	_abstract_graph->clear();
-	
 	for (auto & cluster : _clusters) {
 		for (auto & entrance : cluster->_entrances) {
 			_abstract_graph->add_vertex(entrance->_id, id2pt_3d(entrance->_id));
@@ -325,7 +458,9 @@ void PathFinderHPA::gen_abstract_graph() {
 
 
 void PathFinderHPA::compute_abstract_graph() {
+	clear();
 	find_clusters_entrances();
+	return;
 	find_cluster_paths();
 	gen_abstract_graph();
 }
@@ -428,4 +563,22 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 	}
 
 	return true;
+}
+
+
+void PathFinderHPA::clear() {
+	_abstract_graph->clear();
+	for (auto & cluster : _clusters) {
+		cluster->clear();
+	}
+}
+
+
+std::ostream & operator << (std::ostream & os, PathFinderHPA & p) {
+	os << "Clusters = \n";
+	for (auto & cluster : p._clusters) {
+		os << "--------------------------------------\n";
+		os << *cluster << "\n";
+	}
+	return os;
 }

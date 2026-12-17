@@ -103,6 +103,10 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 			if (auto search = close_list.find(next); search != close_list.end()) {
 				continue;
 			}
+			
+			// -------------------
+			// TODO : ajouter un test graph->is_vertex_obstacle ici plutot que de gérer dans les couts, ce qui permettrait d'économiser ?
+			// -------------------
 
 			n_cost_call++;
 			number new_cost = cost_so_far[current];

@@ -50,6 +50,7 @@ struct PathFinderHPATest {
 	void draw_gmos();
 	void draw_gmos_path();
 	void draw_select();
+	void draw_entrances();
 	void draw();
 	
 	void update_font();
@@ -58,6 +59,7 @@ struct PathFinderHPATest {
 	void update_grid_edges();
 	void update_gmos();
 	void update_gmos_path();
+	void update_entrances();
 	void update();
 	
 	bool mouse_button_down(InputState * input_state, time_point t);
@@ -73,6 +75,8 @@ struct PathFinderHPATest {
 	Font * _font;
 	ViewSystem * _view_system;
 	Repere * _repere;
+	uint mouse_over_id;
+	std::vector<EntranceHPA *> entrances_over_id;
 };
 
 

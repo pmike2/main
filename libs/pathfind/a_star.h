@@ -20,7 +20,7 @@ const uint GMO_TYPE_MAX_N_GRID_SIZE = 5;
 
 struct AStarVertexData {
 	std::string _type;
-	std::map<std::string, uint> _clearance; // inutilisé dans le cas pur A*
+	std::map<std::string, uint> _clearance; // utilisé dans le cas Annoted A*
 	bool _recompute_clearance;
 };
 
