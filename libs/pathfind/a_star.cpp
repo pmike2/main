@@ -136,7 +136,9 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 		}
 	}
 	end = std::chrono::steady_clock::now();
-	std::cout << "time = " << std::chrono::duration_cast<std::chrono::milliseconds>(end - begin).count() << " ; n cost call = " << n_cost_call << "\n";
+	if (verbose) {
+		std::cout << "time = " << std::chrono::duration_cast<std::chrono::milliseconds>(end - begin).count() << " ; n cost call = " << n_cost_call << "\n";
+	}
 
 	std::vector<uint> path_tmp;
 

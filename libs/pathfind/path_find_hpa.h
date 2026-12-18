@@ -94,7 +94,7 @@ struct AbstractPathHPA {
 
 struct ClusterHPA : IntAABB_2D {
 	ClusterHPA();
-	ClusterHPA(int col_min, int col_max, int lig_min, int lig_max, number resx, number resy);
+	ClusterHPA(int col_min, int col_max, int lig_min, int lig_max, pt_2d grid_origin, pt_2d grid_resolution);
 	~ClusterHPA();
 	void clear();
 	friend std::ostream & operator << (std::ostream & os, ClusterHPA & c);
@@ -117,6 +117,7 @@ struct PathFinderHPA : public PathFinder {
 	ClusterHPA * get_cluster_containing_vertex(int col, int lig);
 	ClusterHPA * get_cluster_containing_vertex(uint id_vertex);
 	void gen_clusters();
+	void find_cluster_entrances(ClusterHPA * cluster);
 	void find_clusters_entrances();
 	void find_cluster_paths();
 	void gen_abstract_graph();

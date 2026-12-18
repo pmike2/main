@@ -105,7 +105,9 @@ void PathFinder::add_gmo_type(std::string name, number size, std::map<std::strin
 
 
 void PathFinder::add_gmo_type(GridMovingObjectType * gmo_type) {
-	gmo_type->_n_grid_size = number(gmo_type->_size) / _resolution.x; // on suppose resx == resy
+	// on suppose resx == resy ;
+	// TODO : ceil ou floor ??
+	gmo_type->_n_grid_size = uint(ceil(number(gmo_type->_size) / _resolution.x));
 	_gmo_types.push_back(gmo_type);
 
 	/*for (uint i=0; i<_n_cols * _n_ligs; ++i) {

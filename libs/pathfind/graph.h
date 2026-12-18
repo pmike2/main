@@ -38,6 +38,8 @@ struct GraphVertex {
 struct Graph {
 	Graph();
 	~Graph();
+	bool is_vertex(uint i);
+	bool is_edge(uint i, uint j);
 	GraphVertex & get_vertex(uint i);
 	GraphEdge & get_edge(uint i, uint j);
 	GraphEdge & get_edge(uint_pair p);

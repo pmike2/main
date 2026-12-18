@@ -51,6 +51,9 @@ struct PathFinderHPATest {
 	void draw_gmos_path();
 	void draw_select();
 	void draw_entrances();
+	void draw_clusters();
+	void draw_clusters_paths();
+	void draw_abstract_graph();
 	void draw();
 	
 	void update_font();
@@ -60,6 +63,9 @@ struct PathFinderHPATest {
 	void update_gmos();
 	void update_gmos_path();
 	void update_entrances();
+	void update_clusters();
+	void update_clusters_paths();
+	void update_abstract_graph();
 	void update();
 	
 	bool mouse_button_down(InputState * input_state, time_point t);

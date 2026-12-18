@@ -61,7 +61,7 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	_pf->compute_clearance();
 	_pf->compute_abstract_graph();
 
-	std::cout << *_pf;
+	//std::cout << *_pf;
 
 	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
@@ -193,6 +193,42 @@ void PathFinderHPATest::draw_entrances() {
 }
 
 
+void PathFinderHPATest::draw_clusters() {
+	GLDrawContext * context = _gl_draw_manager->get_context("clusters");
+	context->activate();
+	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(_view_system->_world2clip)));
+	context->set_uniform("z", Z_CLUSTER);
+	context->set_uniform("thickness", 6.0f);
+	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screen_width), float(_view_system->_screen_height))));
+	context->draw();
+	context->deactivate();
+}
+
+
+void PathFinderHPATest::draw_clusters_paths() {
+	GLDrawContext * context = _gl_draw_manager->get_context("clusters_paths");
+	context->activate();
+	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(_view_system->_world2clip)));
+	context->set_uniform("z", Z_CLUSTER_PATH);
+	context->set_uniform("thickness", 2.0f);
+	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screen_width), float(_view_system->_screen_height))));
+	context->draw();
+	context->deactivate();
+}
+
+
+void PathFinderHPATest::draw_abstract_graph() {
+	GLDrawContext * context = _gl_draw_manager->get_context("abstract_graph");
+	context->activate();
+	context->set_uniform("world2clip_matrix", glm::value_ptr(glm::mat4(_view_system->_world2clip)));
+	context->set_uniform("z", Z_ABSTRACT_PATH);
+	context->set_uniform("thickness", 2.0f);
+	context->set_uniform("viewport_size", glm::value_ptr(glm::vec2(float(_view_system->_screen_width), float(_view_system->_screen_height))));
+	context->draw();
+	context->deactivate();
+}
+
+
 void PathFinderHPATest::draw() {
 	_repere->draw();
 	draw_grid_centers();
@@ -202,6 +238,9 @@ void PathFinderHPATest::draw() {
 	draw_select();
 	draw_font();
 	draw_entrances();
+	draw_clusters();
+	draw_clusters_paths();
+	draw_abstract_graph();
 }
 
 
@@ -230,7 +269,7 @@ void PathFinderHPATest::update_font() {
 
 	float y = 3.5;
 	for (auto & entrance : entrances_over_id) {
-		texts_2d.push_back(Text(entrance->_type->_name, glm::vec2(-4.5, y), 0.005, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
+		texts_2d.push_back(Text(entrance->_type->_name + " " + std::to_string(entrance->_orientation), glm::vec2(-4.5, y), 0.005, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
 		y -= 0.5;
 	}
 	_font->set_text(texts_2d);
@@ -511,9 +550,10 @@ void PathFinderHPATest::update_entrances() {
 	context->_n_pts = 0;
 	for (auto & cluster : _pf->_clusters) {
 		for (auto & entrance : cluster->_entrances) {
-			if (entrance->_type->_name == "infantery") {
-				context->_n_pts += 6;
-			}
+			/*if (entrance->_type->_name != "infantery") {
+				continue;
+			}*/
+			context->_n_pts += 6;
 		}
 	}
 
@@ -522,9 +562,9 @@ void PathFinderHPATest::update_entrances() {
 
 	for (auto & cluster : _pf->_clusters) {
 		for (auto & entrance : cluster->_entrances) {
-			if (entrance->_type->_name != "infantery") {
+			/*if (entrance->_type->_name != "infantery") {
 				continue;
-			}
+			}*/
 
 			pt_2d center = _pf->id2pt_2d(entrance->_id);
 
@@ -563,6 +603,175 @@ void PathFinderHPATest::update_entrances() {
 }
 
 
+void PathFinderHPATest::update_clusters() {
+	GLDrawContext * context= _gl_draw_manager->get_context("clusters");
+
+	context->_n_pts = 0;
+	for (auto & cluster : _pf->_clusters) {
+		context->_n_pts += 8;
+	}
+	
+	context->_active = true;
+
+	float * data = new float[context->data_size()];
+	float * ptr = data;
+
+	for (auto & cluster : _pf->_clusters) {
+		std::array<pt_2d, 4> pts = {
+			cluster->_aabb->_pos - 0.1 * _pf->_resolution,
+			cluster->_aabb->_pos + pt_2d(cluster->_aabb->_size.x, 0.0) + 0.1 * pt_2d(_pf->_resolution.x, -1.0 * _pf->_resolution.y),
+			cluster->_aabb->_pos + cluster->_aabb->_size + 0.1 * _pf->_resolution,
+			cluster->_aabb->_pos + pt_2d(0.0, cluster->_aabb->_size.y) + 0.1 * pt_2d(-1.0 * _pf->_resolution.x, _pf->_resolution.y)
+		};
+
+		for (uint i=0; i<4; ++i) {
+			pt_2d pt1 = pts[i];
+			pt_2d pt2 = pts[(i + 1) % 4];
+			glm::vec4 color(0.2, 0.8, 0.9, 0.5);
+
+			ptr[0] = float(pt1.x);
+			ptr[1] = float(pt1.y);
+			ptr[2] = color.r;
+			ptr[3] = color.g;
+			ptr[4] = color.b;
+			ptr[5] = color.a;
+
+			ptr[6] = float(pt2.x);
+			ptr[7] = float(pt2.y);
+			ptr[8] = color.r;
+			ptr[9] = color.g;
+			ptr[10] = color.b;
+			ptr[11] = color.a;
+
+			ptr += 12;
+		}
+	}
+
+	context->set_data(data);
+	delete[] data;
+}
+
+
+void PathFinderHPATest::update_clusters_paths() {
+	GLDrawContext * context= _gl_draw_manager->get_context("clusters_paths");
+
+	context->_n_pts = 0;
+	for (auto & cluster : _pf->_clusters) {
+		for (auto & path : cluster->_entrances_paths) {
+			context->_n_pts += 2 * (path.second->_path.size() - 1);
+		}
+	}
+	
+	if (context->_n_pts == 0) {
+		context->_active = false;
+		return;
+	}
+
+	context->_active = true;
+
+	float * data = new float[context->data_size()];
+	float * ptr = data;
+
+	for (auto & cluster : _pf->_clusters) {
+		for (auto & path : cluster->_entrances_paths) {
+			if (path.second->_path.empty()) {
+				continue;
+			}
+
+			for (uint i=0; i<path.second->_path.size() - 1; ++i) {
+				pt_2d pt1 = _pf->id2pt_2d(path.second->_path[i]);
+				pt_2d pt2 = _pf->id2pt_2d(path.second->_path[i + 1]);
+				glm::vec4 color(0.2, 0.3, 0.9, 0.9);
+
+				ptr[0] = float(pt1.x);
+				ptr[1] = float(pt1.y);
+				ptr[2] = color.r;
+				ptr[3] = color.g;
+				ptr[4] = color.b;
+				ptr[5] = color.a;
+
+				ptr[6] = float(pt2.x);
+				ptr[7] = float(pt2.y);
+				ptr[8] = color.r;
+				ptr[9] = color.g;
+				ptr[10] = color.b;
+				ptr[11] = color.a;
+
+				ptr += 12;
+			}
+		}
+	}
+
+	context->set_data(data);
+	delete[] data;
+}
+
+
+void PathFinderHPATest::update_abstract_graph() {
+	GLDrawContext * context= _gl_draw_manager->get_context("abstract_graph");
+
+	context->_n_pts = 0;
+
+	Graph * g = _pf->_abstract_graph;
+	
+	g->_it_v= g->_vertices.begin();
+	while (g->_it_v!= g->_vertices.end()) {
+		g->_it_e= g->_it_v->second._edges.begin();
+		while (g->_it_e!= g->_it_v->second._edges.end()) {
+			context->_n_pts += 2;
+			g->_it_e++;
+		}
+		g->_it_v++;
+	}
+	
+	if (context->_n_pts == 0) {
+		context->_active = false;
+		return;
+	}
+
+	context->_active = true;
+
+	float * data = new float[context->data_size()];
+	float * ptr = data;
+
+	glm::vec4 color(1.0, 1.0, 1.0, 0.7);
+
+	g->_it_v= g->_vertices.begin();
+	while (g->_it_v!= g->_vertices.end()) {
+		GraphVertex & vertex = g->get_vertex(g->_it_v->first);
+		g->_it_e= g->_it_v->second._edges.begin();
+		while (g->_it_e!= g->_it_v->second._edges.end()) {
+			GraphEdge & edge = g->get_edge(g->_it_v->first, g->_it_e->first);
+
+			pt_2d pt1 = pt_2d(edge._start->_pos);
+			pt_2d pt2 = pt_2d(edge._end->_pos);
+
+			ptr[0] = float(pt1.x);
+			ptr[1] = float(pt1.y);
+			ptr[2] = color.r;
+			ptr[3] = color.g;
+			ptr[4] = color.b;
+			ptr[5] = color.a;
+
+			ptr[6] = float(pt2.x);
+			ptr[7] = float(pt2.y);
+			ptr[8] = color.r;
+			ptr[9] = color.g;
+			ptr[10] = color.b;
+			ptr[11] = color.a;
+
+			ptr += 12;
+
+			_pf->_abstract_graph->_it_e++;
+		}
+		_pf->_abstract_graph->_it_v++;
+	}
+
+	context->set_data(data);
+	delete[] data;
+}
+
+
 void PathFinderHPATest::update() {
 	update_grid_centers();
 	update_grid_edges();
@@ -571,6 +780,9 @@ void PathFinderHPATest::update() {
 	update_select();
 	update_font();
 	update_entrances();
+	update_clusters();
+	update_clusters_paths();
+	update_abstract_graph();
 }
 
 
@@ -651,19 +863,19 @@ bool PathFinderHPATest::mouse_motion(InputState * input_state, time_point t) {
 	}
 
 	if (input_state->_keys[SDLK_w]) {
-		_pf->set_edge(pt, GRID_RESOLUTION.x * 2.0, "flat");
+		_pf->set_edge(pt, GRID_RESOLUTION.x * 1.0, "flat");
 		return true;
 	}
 	if (input_state->_keys[SDLK_x]) {
-		_pf->set_edge(pt, GRID_RESOLUTION.x * 2.0, "up");
+		_pf->set_edge(pt, GRID_RESOLUTION.x * 1.0, "up");
 		return true;
 	}
 	if (input_state->_keys[SDLK_b]) {
-		_pf->set_vertex(pt, GRID_RESOLUTION.x * 2.0, "land");
+		_pf->set_vertex(pt, GRID_RESOLUTION.x * 1.0, "land");
 		return true;
 	}
 	if (input_state->_keys[SDLK_n]) {
-		_pf->set_vertex(pt, GRID_RESOLUTION.x * 2.0, "water");
+		_pf->set_vertex(pt, GRID_RESOLUTION.x * 1.0, "water");
 		return true;
 	}
 
@@ -695,13 +907,9 @@ bool PathFinderHPATest::key_down(InputState * input_state, SDL_Keycode key, time
 		_pf->compute_abstract_graph();
 		update_grid_edges();
 		update_grid_centers();
-		/*for (auto & gmo : _gmos) {
-			std::cout << gmo->_id << " vertices = ";
-			for (auto & v : gmo->_vertices) {
-				std::cout << v << " ; ";
-			}
-			std::cout << "\n";
-		}*/
+		update_entrances();
+		update_clusters_paths();
+		update_abstract_graph();
 		return true;
 	}
 

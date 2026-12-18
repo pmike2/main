@@ -14,6 +14,9 @@
 		"gmos" : {"shader" : "grid", "mode" : "GL_TRIANGLES"},
 		"gmos_path" : {"shader" : "line", "mode" : "GL_LINES"},
 		"select" : {"shader" : "select", "mode" : "GL_LINES"},
-		"entrances" : {"shader" : "grid", "mode" : "GL_TRIANGLES"}
+		"entrances" : {"shader" : "grid", "mode" : "GL_TRIANGLES"},
+		"clusters" : {"shader" : "line", "mode" : "GL_LINES"},
+		"clusters_paths" : {"shader" : "line", "mode" : "GL_LINES"},
+		"abstract_graph" : {"shader" : "line", "mode" : "GL_LINES"}
 	}
 }

@@ -16,6 +16,22 @@ Graph::~Graph() {
 }
 
 
+bool Graph::is_vertex(uint i) {
+	if (_vertices.count(i)) {
+		return true;
+	}
+	return false;
+}
+
+
+bool Graph::is_edge(uint i, uint j) {
+	if (_vertices.count(i) && _vertices.count(j) && _vertices[i]._edges.count(j)) {
+		return true;
+	}
+	return false;
+}
+
+
 GraphVertex & Graph::get_vertex(uint i) {
 	return _vertices[i];
 }
@@ -57,7 +73,6 @@ GraphVertex & Graph::add_vertex(uint i, pt_3d pos) {
 		GraphVertex v = {};
 		v._pos = pos;
 		_vertices[i] = v;
-		return v;
 	}
 	return _vertices[i];
 }
@@ -70,7 +85,6 @@ GraphEdge & Graph::add_edge(uint i, uint j) {
 			e._start = &_vertices[i];
 			e._end = &_vertices[j];
 			_vertices[i]._edges[j] = e;
-			return e;
 		}
 		return _vertices[i]._edges[j];
 	}
