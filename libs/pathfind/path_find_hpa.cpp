@@ -3,8 +3,8 @@
 #include "path_find_hpa.h"
 
 
-std::string ids2str(uint from, uint to) {
-	return std::to_string(from) + "_" + std::to_string(to);
+std::string ids2str(GridMovingObjectType * type, uint from, uint to) {
+	return type->_name + "_" + std::to_string(from) + "_" + std::to_string(to);
 }
 
 
@@ -435,6 +435,11 @@ void PathFinderHPA::find_cluster_paths() {
 				}
 
 
+				/*if (entrance1->_id == 2514 && entrance2->_id == 3523) {
+					std::cout << "hoho " << entrance1->_type->_name << "\n";
+				}*/
+
+
 				/*std::cout << *cluster;
 				std::cout << *entrance1 << "\n";
 				std::cout << *entrance2 << "\n";*/
@@ -445,13 +450,14 @@ void PathFinderHPA::find_cluster_paths() {
 				//std::cout << path_found << " ; " << path->_path.size() << "\n";
 				if (path_found) {
 					path->_total_cost = std::reduce(path->_path_cost.begin(), path->_path_cost.end());
-					cluster->_entrances_paths[ids2str(entrance1->_id, entrance2->_id)] = path;
+					cluster->_entrances_paths[ids2str(entrance1->_type, entrance1->_id, entrance2->_id)] = path;
 				}
 				else {
 					delete path;
-					std::cout << *cluster;
-					std::cout << *entrance1 << "\n";
-					std::cout << *entrance2 << "\n";
+					//std::cout << "path not found\n";
+					//std::cout << *cluster;
+					//std::cout << *entrance1 << "\n";
+					//std::cout << *entrance2 << "\n";
 				}
 
 				//return;
@@ -464,29 +470,68 @@ void PathFinderHPA::find_cluster_paths() {
 void PathFinderHPA::gen_abstract_graph() {
 	for (auto & cluster : _clusters) {
 		for (auto & entrance : cluster->_entrances) {
-			GraphVertex & vertex = _abstract_graph->add_vertex(entrance->_id, id2pt_3d(entrance->_id));
-			vertex._data = new AStarVertexData();
-			AStarVertexData * vertex_data = (AStarVertexData *)(vertex._data);
-			vertex_data->_type = ""; // ?
-			vertex_data->_recompute_clearance = true; // utile ?
+			if (!_abstract_graph->is_vertex(entrance->_id)) {
+				GraphVertex & vertex = _abstract_graph->add_vertex(entrance->_id, id2pt_3d(entrance->_id));
+				vertex._data = new AStarVertexData();
+				AStarVertexData * vertex_data = (AStarVertexData *)(vertex._data);
+				vertex_data->_type = ""; // ?
+				vertex_data->_recompute_clearance = true; // utile ?
+			}
 		}
 
 		for (auto & path : cluster->_entrances_paths) {
-			GraphEdge & edge = _abstract_graph->add_edge(path.second->_start, path.second->_goal);
-			edge._data = new AStarEdgeData();
-			AStarEdgeData * edge_data = (AStarEdgeData *)(edge._data);
+			/*if (path.second->_start == 2514 && path.second->_goal == 3523) {
+				std::cout << "haha " << path.second->_type->_name << "\n";
+			}*/
+			//std::cout << path.second->_start << " ; " << path.second->_goal << "\n";
+			AStarEdgeData * edge_data;
+			if (!_abstract_graph->is_edge(path.second->_start, path.second->_goal)) {
+				GraphEdge & edge = _abstract_graph->add_edge(path.second->_start, path.second->_goal);
+				edge._data = new AStarEdgeData();
+				edge_data = (AStarEdgeData *)(edge._data);
+			}
+			else {
+				edge_data = (AStarEdgeData *)(_abstract_graph->get_edge_data(path.second->_start, path.second->_goal));
+			}
 			edge_data->_weight[path.second->_type->_name] = path.second->_total_cost;
+			//std::cout << "ok\n";
 		}
 	}
 
 	for (auto & cluster : _clusters) {
 		for (auto & entrance : cluster->_entrances) {
-			GraphEdge & edge = _abstract_graph->add_edge(entrance->_id, entrance->_neighbour->_id);
-			edge._data = new AStarEdgeData();
-			AStarEdgeData * edge_data = (AStarEdgeData *)(edge._data);
+			AStarEdgeData * edge_data;
+			if (!_abstract_graph->is_edge(entrance->_id, entrance->_neighbour->_id)) {
+				GraphEdge & edge = _abstract_graph->add_edge(entrance->_id, entrance->_neighbour->_id);
+				edge._data = new AStarEdgeData();
+				edge_data = (AStarEdgeData *)(edge._data);
+			}
+			else {
+				edge_data = (AStarEdgeData *)(_abstract_graph->get_edge_data(entrance->_id, entrance->_neighbour->_id));
+			}
 			edge_data->_weight[entrance->_type->_name] = 1.0;
 		}
 	}
+
+	/*Graph * g = _abstract_graph;
+	
+	g->_it_v= g->_vertices.begin();
+	while (g->_it_v!= g->_vertices.end()) {
+		g->_it_e= g->_it_v->second._edges.begin();
+		while (g->_it_e!= g->_it_v->second._edges.end()) {
+			GraphEdge & edge = g->get_edge(g->_it_v->first, g->_it_e->first);
+			AStarEdgeData * edge_data = (AStarEdgeData *)(g->get_edge_data(g->_it_v->first, g->_it_e->first));
+			if (g->_it_v->first == 2514 && g->_it_e->first == 3523) {
+				std::cout << "ok\n";
+				for (auto & x : edge_data->_weight) {
+					std::cout << x.first << " ; " << x.second << "\n";
+				}
+			}
+			g->_it_e++;
+		}
+		g->_it_v++;
+	}*/
+
 }
 
 
@@ -499,7 +544,7 @@ void PathFinderHPA::compute_abstract_graph() {
 
 
 bool PathFinderHPA::path_find(PathFinderInput * input) {
-	bool verbose = true;
+	bool verbose = false;
 
 	if (verbose) {
 		std::cout << "Ajout start dans abstract graph\n";
@@ -538,12 +583,12 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 			AStarEdgeData * edge_data = (AStarEdgeData *)(edge._data);
 			edge_data->_weight[entrance->_type->_name] = path->_total_cost;
 			cluster_start->_extremities_paths[entrance->_id] = path;
-			GraphEdge & edge2 = _abstract_graph->get_edge(id_abstract_start, entrance->_id);
-			AStarEdgeData * edge_data2 = (AStarEdgeData *)(edge2._data);
+			//GraphEdge & edge2 = _abstract_graph->get_edge(id_abstract_start, entrance->_id);
+			//AStarEdgeData * edge_data2 = (AStarEdgeData *)(edge2._data);
 		}
 		else {
 			delete path;
-			std::cout << "XXX\n";
+			//std::cout << "XXX\n";
 		}
 	}
 
@@ -586,7 +631,7 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 		}
 		else {
 			delete path;
-			std::cout << "XXX\n";
+			//std::cout << "XXX\n";
 		}
 	}
 
@@ -605,6 +650,15 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 	_abstract_graph->remove_vertex(id_abstract_start);
 	_abstract_graph->remove_vertex(id_abstract_goal);
 
+	/*for (uint i=0; i<abstract_path->_path.size(); ++i) {
+		std::cout << i << " ; " << abstract_path->_path[i] << " ; " << abstract_path->_path_cost[i] << "\n";
+		if (abstract_path->_path[i] < _n_cols * _n_ligs) {
+			std::cout << id2col_lig(abstract_path->_path[i]).first << " ; " << id2col_lig(abstract_path->_path[i]).second << "\n";
+		}
+		std::cout << "-----------\n";
+	}
+	return false;*/
+
 
 	if (verbose) {
 		std::cout << "Concaténation des chemins\n";
@@ -612,12 +666,14 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 	input->_gmo->_path.clear();
 	input->_gmo->_path_cost.clear();
 
-	for (uint i=0; i<abstract_path->_path.size(); ++i) {
-		if (i % 2 == 1) {
+	for (uint i=0; i<abstract_path->_path.size() - 1; ++i) {
+		if (is_conn4(abstract_path->_path[i], abstract_path->_path[i + 1])) {
 			continue;
 		}
 
-		std::cout << abstract_path->_path[i] << "\n";
+		if (verbose) {
+			std::cout << abstract_path->_path[i] << " -> " << abstract_path->_path[i + 1] << " ; i = " << i << " / " << abstract_path->_path.size() << "\n";
+		}
 
 		ClusterHPA * cluster;
 		PathHPA * path;
@@ -631,7 +687,24 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 		}
 		else {
 			cluster = get_cluster_containing_vertex(abstract_path->_path[i]);
-			path = cluster->_entrances_paths[ids2str(abstract_path->_path[i], abstract_path->_path[i + 1])];
+			/*std::cout << ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1]) << "\n";
+			for (auto & x : cluster->_entrances_paths) {
+				std::cout << x.first << "\n";
+			}*/
+
+			/*std::string s = ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1]);
+			if (!cluster->_entrances_paths.count(s)) {
+				std::cout << s << "\n";
+				for (auto & x : cluster->_entrances_paths) {
+					std::cout << x.first << "\n";
+				}
+				std::cout << "-------------\n";
+			}
+			else {
+				path = cluster->_entrances_paths[ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1])];
+			}*/
+
+			path = cluster->_entrances_paths[ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1])];
 		}
 
 		input->_gmo->_path.insert(input->_gmo->_path.end(), path->_path.begin(), path->_path.end());

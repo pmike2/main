@@ -61,6 +61,9 @@ number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from
 
 number abstract_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to) {
 	AStarEdgeData * edge_data = (AStarEdgeData *)(graph->get_edge_data(from, to));
+	if (!edge_data->_weight.count(type->_name)) {
+		return PATH_FIND_OBSTACLE_THRESH;
+	}
 	return edge_data->_weight[type->_name];
 }
 

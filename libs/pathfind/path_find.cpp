@@ -144,6 +144,11 @@ AStarVertexData * PathFinder::get_vertex_data(int col, int lig) {
 }
 
 
+AStarEdgeData * PathFinder::get_edge_data(const GraphEdge & edge) {
+	return (AStarEdgeData *)(edge._data);
+}
+
+
 AStarEdgeData * PathFinder::get_edge_data(uint from , uint to) {
 	GraphEdge & edge = get_edge(from, to);
 	return (AStarEdgeData *)(edge._data);
@@ -248,6 +253,19 @@ void PathFinder::goto_gmo(GridMovingObject * gmo, uint id_vertex, bool cancel_if
 void PathFinder::goto_gmo(GridMovingObject * gmo, pt_2d target, bool cancel_if_expecting_path) {
 	uint id_vertex = pt2closest_id(target);
 	goto_gmo(gmo, id_vertex, cancel_if_expecting_path);
+}
+
+
+void PathFinder::goto_gmo(std::vector<GridMovingObject *> gmos, pt_2d target, bool cancel_if_expecting_path) {
+	pt_2d bary(0.0);
+	for (auto & gmo : gmos) {
+		bary += gmo->_aabb_gmo->_pos;
+	}
+	bary /= gmos.size();
+
+	for (auto & gmo : gmos) {
+		goto_gmo(gmo, target + gmo->_aabb_gmo->_pos - bary, cancel_if_expecting_path);
+	}
 }
 
 

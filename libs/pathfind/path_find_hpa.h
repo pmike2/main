@@ -18,7 +18,7 @@
 #include "pathfind/path_find.h"
 
 
-std::string ids2str(uint from, uint to);
+std::string ids2str(GridMovingObjectType * type, uint from, uint to);
 //uint_pair str2ids(std::string s);
 
 

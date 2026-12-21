@@ -68,6 +68,7 @@ struct PathFinder : public GraphGrid {
 	AStarVertexData * get_vertex_data(const GraphVertex & vertex);
 	AStarVertexData * get_vertex_data(uint id_vertex);
 	AStarVertexData * get_vertex_data(int col, int lig);
+	AStarEdgeData * get_edge_data(const GraphEdge & edge);
 	AStarEdgeData * get_edge_data(uint from , uint to);
 	
 	void compute_clearance();
@@ -75,6 +76,7 @@ struct PathFinder : public GraphGrid {
 	void init_gmo(GridMovingObject * gmo);
 	void goto_gmo(GridMovingObject * gmo, uint id_vertex, bool cancel_if_expecting_path);
 	void goto_gmo(GridMovingObject * gmo, pt_2d target, bool cancel_if_expecting_path);
+	void goto_gmo(std::vector<GridMovingObject *> gmos, pt_2d target, bool cancel_if_expecting_path);
 	void stop_gmo(GridMovingObject * gmo);
 	void remove_gmo(GridMovingObject * gmo);
 	void clear();

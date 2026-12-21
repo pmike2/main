@@ -66,8 +66,9 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
 
-	/*pt_2d pt = GRID_ORIGIN + pt_2d(5.0);
-	pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
+	/*pt_2d pt = GRID_ORIGIN + 0.5 * GRID_RESOLUTION;
+	//pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
+	pt_2d dest = GRID_ORIGIN + number(CLUSTER_SIZE) * GRID_RESOLUTION + 0.5 * GRID_RESOLUTION;
 	number speed = 0.04;
 	add_gmo("infantery", pt, speed);
 	_gmos[0]->_selected = true;*/
@@ -101,11 +102,14 @@ void PathFinderHPATest::delete_selected_gmos() {
 
 
 void PathFinderHPATest::goto_selected_gmos(pt_2d target) {
+	std::vector<GridMovingObject *> selected_gmos;
 	for (auto & gmo : _gmos) {
 		if (gmo->_selected) {
-			_pf->goto_gmo(gmo, target, true);
+			//_pf->goto_gmo(gmo, target, true);
+			selected_gmos.push_back(gmo);
 		}
 	}
+	_pf->goto_gmo(selected_gmos, target, true);
 }
 
 
