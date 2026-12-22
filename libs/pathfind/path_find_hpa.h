@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <array>
 #include <unordered_map>
+#include <unordered_set>
+#include <sstream>
 
 #include <glm/glm.hpp>
 
@@ -19,7 +21,6 @@
 
 
 std::string ids2str(GridMovingObjectType * type, uint from, uint to);
-//uint_pair str2ids(std::string s);
 
 
 struct EntranceHPA {
@@ -34,33 +35,6 @@ struct EntranceHPA {
 	GridMovingObjectType * _type;
 	EntranceHPA * _neighbour;
 };
-
-
-/*struct EntrancePathHPA {
-	EntrancePathHPA();
-	EntrancePathHPA(EntranceHPA * start, EntranceHPA * goal);
-	~EntrancePathHPA();
-
-	EntranceHPA * _start;
-	EntranceHPA * _goal;
-	std::vector<uint> _path;
-	std::vector<number> _path_cost;
-	number _total_cost;
-};
-
-
-struct NodeEntrancePathHPA {
-	NodeEntrancePathHPA();
-	NodeEntrancePathHPA(uint start, uint goal);
-	~NodeEntrancePathHPA();
-
-
-	uint _start;
-	uint _goal;
-	std::vector<uint> _path;
-	std::vector<number> _path_cost;
-	number _total_cost;
-};*/
 
 
 struct PathHPA {
@@ -97,16 +71,16 @@ struct ClusterHPA : IntAABB_2D {
 	ClusterHPA(int col_min, int col_max, int lig_min, int lig_max, pt_2d grid_origin, pt_2d grid_resolution);
 	~ClusterHPA();
 	void clear();
+	std::string simple_str();
 	friend std::ostream & operator << (std::ostream & os, ClusterHPA & c);
 
 
 	std::array<ClusterHPA *, 4> _neighbours;
 	std::vector<EntranceHPA *> _entrances;
-	//std::vector<EntrancePathHPA *> _entrances_paths;
-	//std::vector<NodeEntrancePathHPA *> _extremities_paths;
 	std::unordered_map<std::string, PathHPA *> _entrances_paths;
 	std::unordered_map<uint, PathHPA *> _extremities_paths;
 	AABB_2D * _aabb;
+	bool _changed;
 };
 
 
@@ -116,14 +90,17 @@ struct PathFinderHPA : public PathFinder {
 	~PathFinderHPA();
 	ClusterHPA * get_cluster_containing_vertex(int col, int lig);
 	ClusterHPA * get_cluster_containing_vertex(uint id_vertex);
+	void detect_changed_clusters();
+	void set_changed2false();
 	void gen_clusters();
 	void find_cluster_entrances(ClusterHPA * cluster);
-	void find_clusters_entrances();
-	void find_cluster_paths();
-	void gen_abstract_graph();
+	void find_entrances_neighbours(ClusterHPA * cluster);
+	void find_cluster_paths(ClusterHPA * cluster);
+	void abstract_graph_add_vertices(ClusterHPA * cluster);
+	void abstract_graph_add_intra_edges(ClusterHPA * cluster);
+	void abstract_graph_add_inter_edges(ClusterHPA * cluster);
 	void compute_abstract_graph();
 	bool path_find(PathFinderInput * input) override;
-	void clear();
 	friend std::ostream & operator << (std::ostream & os, PathFinderHPA & p);
 
 

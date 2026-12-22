@@ -29,7 +29,7 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	_gl_draw_manager = new GLDrawManager("../data/draw_context.json");
 	
 	_view_system = new ViewSystem(screengl->_screen_width, screengl->_screen_height);
-	_view_system->set_2d(20.0);
+	_view_system->set_2d(70.0);
 	_view_system->constraint_theta(0.0);
 	_view_system->constraint_phi(-1.0 * M_PI_2);
 	_view_system->constraint_rho(10.0, 10000.0);
@@ -56,15 +56,19 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	);
 
 	_pf->set_vertex("land");
+	_pf->set_vertex(pt_2d(0.0), 0.5 * GRID_SIZE, "water");
 	_pf->set_edge("flat");
 
-	_pf->compute_clearance();
 	_pf->compute_abstract_graph();
 
 	//std::cout << *_pf;
 
 	_font = new Font(_gl_draw_manager, "../../../fonts/Silom.ttf", 48, screengl->_gl_width, screengl->_gl_height);
 	_font->_z = 100.0f; // pour que l'affichage des infos se fassent par dessus le reste
+
+	_current_type = "infantery";
+
+	mouse_over_id = 0;
 
 	/*pt_2d pt = GRID_ORIGIN + 0.5 * GRID_RESOLUTION;
 	//pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
@@ -76,8 +80,6 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	update();
 
 	//goto_selected_gmos(dest);
-
-	mouse_over_id = 0;
 }
 
 
@@ -110,6 +112,14 @@ void PathFinderHPATest::goto_selected_gmos(pt_2d target) {
 		}
 	}
 	_pf->goto_gmo(selected_gmos, target, true);
+}
+
+
+void PathFinderHPATest::set_current_type(std::string name) {
+	_current_type = name;
+	update_abstract_graph();
+	update_clusters_paths();
+	update_entrances();
 }
 
 
@@ -257,6 +267,7 @@ void PathFinderHPATest::update_font() {
 
 	std::vector<Text> texts_2d;
 
+	texts_2d.push_back(Text("current_type = " + _current_type + " ; n_grid_size = " + std::to_string(_pf->get_gmo_type(_current_type)->_n_grid_size), glm::vec2(-4.5, -4.7), 0.003, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
 
 	AStarVertexData * vertex_data = _pf->get_vertex_data(mouse_over_id);
 
@@ -265,15 +276,17 @@ void PathFinderHPATest::update_font() {
 	s = "id=" + std::to_string(mouse_over_id);
 	s+= " ; col_lig=(" + std::to_string(p.first) + " ; " + std::to_string(p.second) + ")";
 	s += " ; type=" + vertex_data->_type;
+	s += " ; changed=" + std::to_string(vertex_data->_changed);
+	s += " ; clearance=";
 	for (auto & c : vertex_data->_clearance) {
-		s += " ; " + c.first + "=" + std::to_string(c.second);
+		s += c.first + "=" + std::to_string(c.second) + " ; ";
 	}
 	
 	texts_2d.push_back(Text(s, glm::vec2(-4.5, 4.5), 0.003, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
 
 	float y = 3.5;
 	for (auto & entrance : entrances_over_id) {
-		texts_2d.push_back(Text(entrance->_type->_name + " " + std::to_string(entrance->_orientation), glm::vec2(-4.5, y), 0.005, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
+		texts_2d.push_back(Text(entrance->_type->_name, glm::vec2(-4.5, y), 0.005, glm::vec4(0.9f, 0.9f, 0.9f, 1.0f)));
 		y -= 0.5;
 	}
 	_font->set_text(texts_2d);
@@ -319,7 +332,6 @@ void PathFinderHPATest::update_select() {
 void PathFinderHPATest::update_grid_centers() {
 	GLDrawContext * context= _gl_draw_manager->get_context("grid_centers");
 
-	context->_active = true;
 	context->_n_pts = _pf->_n_ligs * _pf->_n_cols * 6;
 
 	float * data = new float[context->data_size()];
@@ -349,11 +361,11 @@ void PathFinderHPATest::update_grid_centers() {
 				vertex_color = glm::vec4(0.7, 0.7, 0.7, 1.0);
 			}*/
 
-			if (vertex_data->_clearance["infantery"] == 0) {
+			if (vertex_data->_clearance[_current_type] == 0) {
 				vertex_color = glm::vec4(1.0, 0.0, 0.0, 1.0);
 			}
 			else {
-				vertex_color = glm::vec4(0.0, float(vertex_data->_clearance["infantery"]) / float(GMO_TYPE_MAX_N_GRID_SIZE), 0.0, 1.0);
+				vertex_color = glm::vec4(0.0, float(vertex_data->_clearance[_current_type]) / float(GMO_TYPE_MAX_N_GRID_SIZE), 0.0, 1.0);
 			}
 
 			for (uint i=0; i<6; ++i) {
@@ -375,8 +387,6 @@ void PathFinderHPATest::update_grid_centers() {
 
 void PathFinderHPATest::update_grid_edges() {
 	GLDrawContext * context= _gl_draw_manager->get_context("grid_edges");
-
-	context->_active = true;
 
 	context->_n_pts = 0;
 	_pf->_it_v= _pf->_vertices.begin();
@@ -554,9 +564,9 @@ void PathFinderHPATest::update_entrances() {
 	context->_n_pts = 0;
 	for (auto & cluster : _pf->_clusters) {
 		for (auto & entrance : cluster->_entrances) {
-			/*if (entrance->_type->_name != "infantery") {
+			if (entrance->_type->_name != _current_type) {
 				continue;
-			}*/
+			}
 			context->_n_pts += 6;
 		}
 	}
@@ -566,9 +576,9 @@ void PathFinderHPATest::update_entrances() {
 
 	for (auto & cluster : _pf->_clusters) {
 		for (auto & entrance : cluster->_entrances) {
-			/*if (entrance->_type->_name != "infantery") {
+			if (entrance->_type->_name != _current_type) {
 				continue;
-			}*/
+			}
 
 			pt_2d center = _pf->id2pt_2d(entrance->_id);
 
@@ -580,7 +590,8 @@ void PathFinderHPATest::update_entrances() {
 			pt_2d pts[6] = {pt1, pt2, pt3, pt1, pt3, pt4};
 
 			glm::vec4 vertex_color;
-			if (entrance->_type->_name == "infantery") {
+			vertex_color = glm::vec4(1.0, 0.0, 0.0, 0.8);
+			/*if (entrance->_type->_name == "infantery") {
 				vertex_color = glm::vec4(1.0, 0.0, 0.0, 0.8);
 			}
 			else if (entrance->_type->_name == "tank") {
@@ -588,7 +599,7 @@ void PathFinderHPATest::update_entrances() {
 			}
 			else if (entrance->_type->_name == "boat") {
 				vertex_color = glm::vec4(0.0, 0.0, 1.0, 0.8);
-			}
+			}*/
 
 			for (uint i=0; i<6; ++i) {
 				ptr[0] = float(pts[i].x);
@@ -615,8 +626,6 @@ void PathFinderHPATest::update_clusters() {
 		context->_n_pts += 8;
 	}
 	
-	context->_active = true;
-
 	float * data = new float[context->data_size()];
 	float * ptr = data;
 
@@ -662,6 +671,9 @@ void PathFinderHPATest::update_clusters_paths() {
 	context->_n_pts = 0;
 	for (auto & cluster : _pf->_clusters) {
 		for (auto & path : cluster->_entrances_paths) {
+			if (path.second->_path.empty() || path.second->_type->_name != _current_type) {
+				continue;
+			}
 			context->_n_pts += 2 * (path.second->_path.size() - 1);
 		}
 	}
@@ -671,14 +683,12 @@ void PathFinderHPATest::update_clusters_paths() {
 		return;
 	}
 
-	context->_active = true;
-
 	float * data = new float[context->data_size()];
 	float * ptr = data;
 
 	for (auto & cluster : _pf->_clusters) {
 		for (auto & path : cluster->_entrances_paths) {
-			if (path.second->_path.empty()) {
+			if (path.second->_path.empty() || path.second->_type->_name != _current_type) {
 				continue;
 			}
 
@@ -722,7 +732,10 @@ void PathFinderHPATest::update_abstract_graph() {
 	while (g->_it_v!= g->_vertices.end()) {
 		g->_it_e= g->_it_v->second._edges.begin();
 		while (g->_it_e!= g->_it_v->second._edges.end()) {
-			context->_n_pts += 2;
+			AStarEdgeData * edge_data = (AStarEdgeData *)(g->get_edge_data(g->_it_v->first, g->_it_e->first));
+			if (edge_data->_weight.count(_current_type)) {
+				context->_n_pts += 2;
+			}
 			g->_it_e++;
 		}
 		g->_it_v++;
@@ -732,8 +745,6 @@ void PathFinderHPATest::update_abstract_graph() {
 		context->_active = false;
 		return;
 	}
-
-	context->_active = true;
 
 	float * data = new float[context->data_size()];
 	float * ptr = data;
@@ -747,28 +758,31 @@ void PathFinderHPATest::update_abstract_graph() {
 		while (g->_it_e!= g->_it_v->second._edges.end()) {
 			GraphEdge & edge = g->get_edge(g->_it_v->first, g->_it_e->first);
 
-			pt_2d pt1 = pt_2d(edge._start->_pos);
-			pt_2d pt2 = pt_2d(edge._end->_pos);
+			AStarEdgeData * edge_data = (AStarEdgeData *)(g->get_edge_data(g->_it_v->first, g->_it_e->first));
+			if (edge_data->_weight.count(_current_type)) {
+				pt_2d pt1 = pt_2d(edge._start->_pos);
+				pt_2d pt2 = pt_2d(edge._end->_pos);
 
-			ptr[0] = float(pt1.x);
-			ptr[1] = float(pt1.y);
-			ptr[2] = color.r;
-			ptr[3] = color.g;
-			ptr[4] = color.b;
-			ptr[5] = color.a;
+				ptr[0] = float(pt1.x);
+				ptr[1] = float(pt1.y);
+				ptr[2] = color.r;
+				ptr[3] = color.g;
+				ptr[4] = color.b;
+				ptr[5] = color.a;
 
-			ptr[6] = float(pt2.x);
-			ptr[7] = float(pt2.y);
-			ptr[8] = color.r;
-			ptr[9] = color.g;
-			ptr[10] = color.b;
-			ptr[11] = color.a;
+				ptr[6] = float(pt2.x);
+				ptr[7] = float(pt2.y);
+				ptr[8] = color.r;
+				ptr[9] = color.g;
+				ptr[10] = color.b;
+				ptr[11] = color.a;
 
-			ptr += 12;
+				ptr += 12;
+			}
 
-			_pf->_abstract_graph->_it_e++;
+			g->_it_e++;
 		}
-		_pf->_abstract_graph->_it_v++;
+		g->_it_v++;
 	}
 
 	context->set_data(data);
@@ -867,19 +881,19 @@ bool PathFinderHPATest::mouse_motion(InputState * input_state, time_point t) {
 	}
 
 	if (input_state->_keys[SDLK_w]) {
-		_pf->set_edge(pt, GRID_RESOLUTION.x * 1.0, "flat");
+		_pf->set_edge(pt, GRID_RESOLUTION, "flat");
 		return true;
 	}
 	if (input_state->_keys[SDLK_x]) {
-		_pf->set_edge(pt, GRID_RESOLUTION.x * 1.0, "up");
+		_pf->set_edge(pt, GRID_RESOLUTION, "up");
 		return true;
 	}
 	if (input_state->_keys[SDLK_b]) {
-		_pf->set_vertex(pt, GRID_RESOLUTION.x * 1.0, "land");
+		_pf->set_vertex(pt, GRID_RESOLUTION, "land");
 		return true;
 	}
 	if (input_state->_keys[SDLK_n]) {
-		_pf->set_vertex(pt, GRID_RESOLUTION.x * 1.0, "water");
+		_pf->set_vertex(pt, GRID_RESOLUTION, "water");
 		return true;
 	}
 
@@ -892,6 +906,48 @@ bool PathFinderHPATest::mouse_motion(InputState * input_state, time_point t) {
 
 
 bool PathFinderHPATest::key_down(InputState * input_state, SDL_Keycode key, time_point t) {
+	if (key == SDLK_KP_0) {
+		_gl_draw_manager->switch_active("grid_centers");
+		return true;
+	}
+	if (key == SDLK_KP_1) {
+		_gl_draw_manager->switch_active("grid_edges");
+		return true;
+	}
+	if (key == SDLK_KP_2) {
+		_gl_draw_manager->switch_active("entrances");
+		return true;
+	}
+	if (key == SDLK_KP_3) {
+		_gl_draw_manager->switch_active("clusters");
+		return true;
+	}
+	if (key == SDLK_KP_4) {
+		_gl_draw_manager->switch_active("clusters_paths");
+		return true;
+	}
+	if (key == SDLK_KP_5) {
+		_gl_draw_manager->switch_active("abstract_graph");
+		return true;
+	}
+
+	if (key == SDLK_t) {
+		uint next_i = 0;
+		for (uint i=0; i<_pf->_gmo_types.size(); ++i) {
+			if (_pf->_gmo_types[i]->_name == _current_type) {
+				if (i == _pf->_gmo_types.size() - 1) {
+					next_i = 0;
+				}
+				else {
+					next_i = i + 1;
+				}
+				break;
+			}
+		}
+		set_current_type(_pf->_gmo_types[next_i]->_name);
+		return true;
+	}
+
 	if (key == SDLK_d) {
 		delete_selected_gmos();
 		return true;
@@ -899,7 +955,6 @@ bool PathFinderHPATest::key_down(InputState * input_state, SDL_Keycode key, time
 	if (key == SDLK_c) {
 		_pf->set_edge("flat");
 		_pf->set_vertex("land");
-		_pf->compute_clearance();
 		return true;
 	}
 	if (key == SDLK_r) {
@@ -907,8 +962,8 @@ bool PathFinderHPATest::key_down(InputState * input_state, SDL_Keycode key, time
 		return true;
 	}
 	if (key == SDLK_SPACE) {
-		_pf->compute_clearance();
 		_pf->compute_abstract_graph();
+		
 		update_grid_edges();
 		update_grid_centers();
 		update_entrances();

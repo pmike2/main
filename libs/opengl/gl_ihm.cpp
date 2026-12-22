@@ -744,7 +744,7 @@ bool GLIHM::mouse_button_down(InputState * input_state, time_point t) {
 			continue;
 		}
 		for (auto & element : group->_elements) {
-			if (point_in_aabb2d(pt, element->_aabb)) {
+			if (pt_in_aabb2d(pt, element->_aabb)) {
 				element->click(_verbose, pt);
 				update();
 				return true;
@@ -762,7 +762,7 @@ bool GLIHM::mouse_motion(InputState * input_state, time_point t) {
 			continue;
 		}
 		for (auto & element : group->_elements) {
-			if (point_in_aabb2d(pt, element->_aabb)) {
+			if (pt_in_aabb2d(pt, element->_aabb)) {
 				return true;
 			}
 		}

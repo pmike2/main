@@ -208,7 +208,7 @@ struct GLDrawContext {
 	std::vector<GLDrawContextBuffer *> _buffers; // buffers
 	uint _n_pts; // nombre de points
 	uint _n_instances; // nombre d'instances ; utilisé seulement si un des buffers est instanced
-	bool _active; // est-til actif
+	bool _active; // est-t il actif
 	GLenum _draw_mode; // mode dessin (GL_TRIANGLES, GL_LINES, ...)
 	bool _verbose; // verbosité
 	GLDrawTexturePool * _texture_pool; // pool de textures (copie du pointeur de GLDrawManager)

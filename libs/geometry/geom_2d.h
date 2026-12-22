@@ -74,7 +74,7 @@ bool is_ccw(const std::vector<pt_2d> & pts);
 void rotation_float2mat(float rot, mat_2d & mat);
 
 // tests AABB
-bool point_in_aabb2d(const pt_2d & pt, const AABB_2D * aabb);
+bool pt_in_aabb2d(const pt_2d & pt, const AABB_2D * aabb);
 bool aabb2d_intersects_aabb2d(const AABB_2D * aabb_1, const AABB_2D * aabb_2);
 bool aabb2d_contains_aabb2d(const AABB_2D * big_aabb, const AABB_2D * small_aabb);
 bool ray_intersects_aabb2d(const pt_2d & ray_origin, const pt_2d & ray_dir, const AABB_2D * aabb, pt_2d & contact_pt, pt_2d & contact_normal, number & t_hit_near);

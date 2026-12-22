@@ -49,7 +49,7 @@ Team::~Team() {
 
 
 bool Team::fow_check(pt_2d pos) {
-	if (!point_in_aabb2d(pos, _elevation->_aabb)) {
+	if (!pt_in_aabb2d(pos, _elevation->_aabb)) {
 		return false;
 	}
 	
@@ -101,7 +101,7 @@ bool Team::add_unit_check(UnitType * type, pt_2d pos, bool fow_active, bool cons
 		return false;
 	}
 
-	if (!point_in_aabb2d(pos, _elevation->_aabb)) {
+	if (!pt_in_aabb2d(pos, _elevation->_aabb)) {
 		return false;
 	}
 

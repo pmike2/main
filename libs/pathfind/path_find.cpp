@@ -76,7 +76,7 @@ PathFinder::PathFinder(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, uint n
 		vertex._data = new AStarVertexData();
 		AStarVertexData * vertex_data = (AStarVertexData *)(vertex._data);
 		vertex_data->_type = "";
-		vertex_data->_recompute_clearance = true;
+		vertex_data->_changed = true;
 
 		_it_e= _it_v->second._edges.begin();
 		while (_it_e!= _it_v->second._edges.end()) {
@@ -156,6 +156,8 @@ AStarEdgeData * PathFinder::get_edge_data(uint from , uint to) {
 
 
 void PathFinder::compute_clearance() {
+	bool verbose = false;
+
 	std::chrono::steady_clock::time_point begin, end;
 	begin = std::chrono::steady_clock::now();
 
@@ -163,16 +165,19 @@ void PathFinder::compute_clearance() {
 		for (int lig=0; lig<_n_ligs; ++lig) {
 			for (int col=0; col<_n_cols; ++col) {
 				AStarVertexData * vertex_data = get_vertex_data(col, lig);
-				if (!vertex_data->_recompute_clearance) {
+				if (!vertex_data->_changed) {
 					continue;
 				}
-				
+
+				//std::cout << col << " ; " << lig << "\n";
+
 				if (is_vertex_obstacle(gmo_type, col, lig)) {
 					vertex_data->_clearance[gmo_type->_name] = 0;
 					continue;
 				}
 				
-				int clearance = vertex_data->_clearance[gmo_type->_name];
+				//int clearance = vertex_data->_clearance[gmo_type->_name];
+				int clearance = 1;
 				while (true) {
 					bool obstacle = false;
 
@@ -210,7 +215,9 @@ void PathFinder::compute_clearance() {
 					}
 				}
 
-				for (int lig_offset=0; lig_offset<clearance; ++lig_offset) {
+				vertex_data->_clearance[gmo_type->_name] = clearance;
+
+				/*for (int lig_offset=0; lig_offset<clearance; ++lig_offset) {
 					for (int col_offset=0; col_offset<clearance; ++col_offset) {
 						AStarVertexData * vertex_data_offset = get_vertex_data(col + col_offset, lig + lig_offset);
 						if (lig_offset > col_offset) {
@@ -220,13 +227,25 @@ void PathFinder::compute_clearance() {
 							vertex_data_offset->_clearance[gmo_type->_name] = clearance - col_offset;
 						}
 					}
-				}
+				}*/
 			}
 		}
 	}
 
 	end = std::chrono::steady_clock::now();
-	std::cout << "time compute clearance = " << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() << "\n";
+	if (verbose) {
+		std::cout << "time compute clearance = " << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() << "\n";
+	}
+}
+
+
+void PathFinder::set_changed2false() {
+	_it_v = _vertices.begin();
+	while (_it_v != _vertices.end()) {
+		AStarVertexData * vertex_data = get_vertex_data(_it_v->second);
+		vertex_data->_changed = false;
+		_it_v++;
+	}
 }
 
 
@@ -299,7 +318,7 @@ void PathFinder::set_vertex(std::string type) {
 	while (_it_v != _vertices.end()) {
 		AStarVertexData * vertex_data = get_vertex_data(_it_v->second);
 		vertex_data->_type = type;
-		vertex_data->_recompute_clearance = true;
+		vertex_data->_changed = true;
 		_it_v++;
 	}
 }
@@ -319,7 +338,7 @@ void PathFinder::set_vertex(std::vector<uint> v_list, std::string type) {
 	std::vector<uint> v_list_buffered = vertices_in_buffer(v_list, GMO_TYPE_MAX_N_GRID_SIZE - 1);
 	for (auto & v : v_list_buffered) {
 		AStarVertexData * vertex_data = get_vertex_data(v);
-		vertex_data->_recompute_clearance = true;
+		vertex_data->_changed = true;
 	}
 }
 
@@ -336,8 +355,8 @@ void PathFinder::set_vertex(Polygon2D * polygon, std::string type) {
 }
 
 
-void PathFinder::set_vertex(pt_2d center, number size, std::string type) {
-	AABB_2D * aabb = new AABB_2D(center - 0.5 * pt_2d(size), pt_2d(size));
+void PathFinder::set_vertex(pt_2d center, pt_2d size, std::string type) {
+	AABB_2D * aabb = new AABB_2D(center - 0.5 * size, size);
 	set_vertex(aabb, type);
 	delete aabb;
 }
@@ -370,8 +389,8 @@ void PathFinder::set_edge(AABB_2D * aabb, std::string type) {
 }
 
 
-void PathFinder::set_edge(pt_2d center, number size, std::string type) {
-	AABB_2D * aabb = new AABB_2D(center - 0.5 * pt_2d(size), pt_2d(size));
+void PathFinder::set_edge(pt_2d center, pt_2d size, std::string type) {
+	AABB_2D * aabb = new AABB_2D(center - 0.5 * size, size);
 	set_edge(aabb, type);
 	delete aabb;
 }

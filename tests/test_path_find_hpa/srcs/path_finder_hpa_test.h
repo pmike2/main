@@ -41,6 +41,7 @@ struct PathFinderHPATest {
 	void add_gmo(std::string type_name, pt_2d pos, number speed);
 	void delete_selected_gmos();
 	void goto_selected_gmos(pt_2d target);
+	void set_current_type(std::string name);
 	
 	void anim(time_point t);
 	
@@ -81,8 +82,10 @@ struct PathFinderHPATest {
 	Font * _font;
 	ViewSystem * _view_system;
 	Repere * _repere;
+	
 	uint mouse_over_id;
 	std::vector<EntranceHPA *> entrances_over_id;
+	std::string _current_type;
 };
 
 

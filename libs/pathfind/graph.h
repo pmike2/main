@@ -51,7 +51,7 @@ struct Graph {
 	void remove_vertex(uint i);
 	void remove_edge(uint i, uint j);
 	std::vector<uint> neighbors(uint i);
-	void clear();
+	void clear(AABB_2D * aabb = NULL);
 	friend std::ostream & operator << (std::ostream & os, Graph & g);
 
 
@@ -60,6 +60,9 @@ struct Graph {
 	std::unordered_map<uint, GraphEdge>::iterator _it_e;
 };
 
+// -----------
+// TODO : remplacer les int_quadruplet par IntAABB_2D ?
+// -----------
 
 struct GraphGrid : public Graph {
 	GraphGrid();

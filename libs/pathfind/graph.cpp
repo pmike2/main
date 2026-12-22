@@ -89,6 +89,7 @@ GraphEdge & Graph::add_edge(uint i, uint j) {
 		return _vertices[i]._edges[j];
 	}
 	std::cerr << "Graph::add_edge error\n";
+	//return GraphEdge{};
 }
 
 
@@ -108,7 +109,8 @@ void Graph::remove_vertex(uint i) {
 
 
 void Graph::remove_edge(uint i, uint j) {
-	if ((_vertices.count(i)) && (_vertices.count(j))) {
+	if (_vertices.count(i)) {
+		//std::cout << "remove " << i << " -> " << j << "\n";
 		_vertices[i]._edges.erase(j);
 	}
 }
@@ -125,22 +127,53 @@ std::vector<uint> Graph::neighbors(uint i) {
 }
 
 
-void Graph::clear() {
-	_vertices.clear();
+void Graph::clear(AABB_2D * aabb) {
+	if (aabb == NULL) {
+		_vertices.clear();
+		return;
+	}
+
+	std::vector<uint> deleted_vertices;
+
+	_it_v = _vertices.begin();
+	while (_it_v != _vertices.end()) {
+		if (pt_in_aabb2d(pt_2d(_it_v->second._pos), aabb)) {
+			deleted_vertices.push_back(_it_v->first);
+			_it_v = _vertices.erase(_it_v);
+		}
+		else {
+			_it_v++;
+		}
+	}
+
+	_it_v = _vertices.begin();
+	while (_it_v != _vertices.end()) {
+		for (auto & id : deleted_vertices) {
+			remove_edge(_it_v->first, id);
+		}
+		_it_v++;
+	}
 }
 
 
 std::ostream & operator << (std::ostream & os, Graph & g) {
-	os << "graph -----" << "\n";
+	//os << "graph -----" << "\n";
 	os << "n_vertices = " << g._vertices.size() << "\n";
 	g._it_v= g._vertices.begin();
 	while (g._it_v!= g._vertices.end()) {
-		os << "vertex : id=" << g._it_v->first << " ; pos = " << glm::to_string(g._it_v->second._pos);
-		std::cout << "\n";
+		os << "vertex : id = " << g._it_v->first << " ; pos = " << glm::to_string(g._it_v->second._pos) << " ; edges = ";
+
+		g._it_e = g._it_v->second._edges.begin();
+		while (g._it_e != g._it_v->second._edges.end()) {
+			std::cout << g._it_e->first << " ; ";
+			g._it_e++;
+		}
 
 		g._it_v++;
+
+		std::cout << "\n";
 	}
-	os << "-----------\n";
+	//os << "-----------\n";
 	return os;
 }
 
@@ -803,6 +836,8 @@ std::vector<uint> GraphGrid::vertices_in_buffer(const std::vector<uint> & vertic
 	if (lig_max >= _n_ligs) {
 		lig_max = _n_ligs - 1;
 	}
+
+	//std::cout << col_min << " -> " << col_max << " ; " << lig_min << " -> " << lig_max << "\n";
 
 	std::vector<uint> result;
 	for (int col=col_min; col<=col_max; ++col) {

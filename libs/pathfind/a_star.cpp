@@ -98,7 +98,7 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 
 		for (auto & next : nexts) {
 			// en dehors de AABB
-			if (aabb != NULL && !point_in_aabb2d(pt_2d(graph->_vertices[next]._pos), aabb)) {
+			if (aabb != NULL && !pt_in_aabb2d(pt_2d(graph->_vertices[next]._pos), aabb)) {
 				continue;
 			}
 
@@ -184,5 +184,11 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 	if (result_path.empty()) {
 		return false;
 	}
+
+	// faut-il toujours faire cela ?
+	if (result_path[result_path.size() - 1] != goal) {
+		return false;
+	}
+
 	return true;
 }

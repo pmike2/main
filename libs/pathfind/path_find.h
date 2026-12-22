@@ -72,6 +72,7 @@ struct PathFinder : public GraphGrid {
 	AStarEdgeData * get_edge_data(uint from , uint to);
 	
 	void compute_clearance();
+	void set_changed2false();
 
 	void init_gmo(GridMovingObject * gmo);
 	void goto_gmo(GridMovingObject * gmo, uint id_vertex, bool cancel_if_expecting_path);
@@ -86,12 +87,12 @@ struct PathFinder : public GraphGrid {
 	void set_vertex(std::vector<uint> v_list, std::string type);
 	void set_vertex(AABB_2D * aabb, std::string type);
 	void set_vertex(Polygon2D * polygon, std::string type);
-	void set_vertex(pt_2d center, number size, std::string type);
+	void set_vertex(pt_2d center, pt_2d size, std::string type);
 
 	void set_edge(uint from, uint to, std::string type);
 	void set_edge(std::string type);
 	void set_edge(AABB_2D * aabb, std::string type);
-	void set_edge(pt_2d center, number size, std::string type);
+	void set_edge(pt_2d center, pt_2d size, std::string type);
 
 	bool is_vertex_obstacle(GridMovingObjectType * gmo_type, const GraphVertex & vertex);
 	bool is_vertex_obstacle(GridMovingObjectType * gmo_type, uint id_vertex);

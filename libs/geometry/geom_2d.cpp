@@ -48,7 +48,7 @@ void rotation_float2mat(float rot, mat_2d & mat) {
 }
 
 
-bool point_in_aabb2d(const pt_2d & pt, const AABB_2D * aabb) {
+bool pt_in_aabb2d(const pt_2d & pt, const AABB_2D * aabb) {
 	return (pt.x >= aabb->_pos.x && pt.x <= aabb->_pos.x + aabb->_size.x && pt.y >= aabb->_pos.y && pt.y <= aabb->_pos.y + aabb->_size.y);
 }
 
@@ -377,7 +377,7 @@ bool is_pt_inside_poly(const pt_2d & pt, const Polygon2D * poly) {
 	}
 	return true;*/
 
-	if (!point_in_aabb2d(pt, poly->_aabb)) {
+	if (!pt_in_aabb2d(pt, poly->_aabb)) {
 		return false;
 	}
 

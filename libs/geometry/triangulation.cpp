@@ -283,7 +283,7 @@ void Triangulation::init(const std::vector<pt_2d> & pts, const std::vector<int_p
 		pt_2d normalized_pt((pts[i].x- _aabb->_pos.x)/ m, (pts[i].y- _aabb->_pos.y)/ m);
 		int idx_bin_ok= -1;
 		for (uint idx_bin=0; idx_bin<_bins.size(); ++idx_bin) {
-			if (point_in_aabb2d(normalized_pt, _bins[idx_bin])) {
+			if (pt_in_aabb2d(normalized_pt, _bins[idx_bin])) {
 				idx_bin_ok= idx_bin;
 				break;
 			}

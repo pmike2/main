@@ -5,12 +5,48 @@
 
 #include <glm/glm.hpp>
 
-#include "utile.h"
-#include "graph.h"
-#include "typedefs.h"
+#include "pathfind/graph.h"
+#include "utility/typedefs.h"
+#include "utility/glm.h"
 
 
-void test() {
+void test_graph() {
+	Graph * g = new Graph();
+	
+	g->add_vertex(0, pt_3d(0.0, 0.0, 0.0));
+	g->add_vertex(1, pt_3d(1.0, 0.0, 0.0));
+	g->add_vertex(2, pt_3d(1.0, 1.0, 0.0));
+	g->add_vertex(3, pt_3d(0.0, 1.0, 0.0));
+	g->add_vertex(4, pt_3d(0.5, 0.5, 0.0));
+
+	g->add_edge(0, 1);
+	g->add_edge(1, 0);
+	g->add_edge(0, 2);
+	g->add_edge(2, 0);
+	g->add_edge(0, 3);
+	g->add_edge(3, 0);
+	g->add_edge(0, 4);
+	g->add_edge(4, 0);
+	g->add_edge(1, 2);
+	g->add_edge(2, 1);
+	g->add_edge(1, 3);
+	g->add_edge(3, 1);
+	g->add_edge(1, 4);
+	g->add_edge(4, 1);
+	g->add_edge(2, 3);
+	g->add_edge(3, 2);
+	g->add_edge(2, 4);
+	g->add_edge(4, 2);
+	g->add_edge(3, 4);
+
+	AABB_2D * aabb = new AABB_2D(pt_2d(0.1, 0.1), pt_2d(1.0, 1.0));
+	g->clear(aabb);
+
+	std::cout << *g << "\n";
+}
+
+
+void test_graph_grid() {
 	/*int_pair p1(0, 1);
 	int_pair p2(4, 8);
 	p1 = p2;
@@ -51,7 +87,8 @@ int main(int argc, char *argv[]) {
 	srand(time(NULL));
 	time_point t1= std::chrono::system_clock::now();
 
-	test();
+	//test_graph_grid();
+	test_graph();
 	
 	time_point t2= std::chrono::system_clock::now();
 	auto d= std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
