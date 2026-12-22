@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <sstream>
+#include <numeric>
 
 #include <glm/glm.hpp>
 
