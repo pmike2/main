@@ -645,7 +645,10 @@ void ViewSystem::anim(time_point t) {
 		}
 
 		if (_phi_anim) {
-			if (_phi_goal > _phi_start) {
+			if (abs(_phi_goal - _phi_start) < 1e-6) {
+				_phi_anim = false;
+			}
+			else if (_phi_goal > _phi_start) {
 				number factor = pow((_phi_goal - _phi) / (_phi_goal - _phi_start), KEY_PHI_EXP);
 				_phi += factor * KEY_PHI_SPEED;
 				if (_phi > _phi_goal) {
@@ -677,7 +680,10 @@ void ViewSystem::anim(time_point t) {
 		}
 
 		if (_theta_anim) {
-			if (_theta_goal > _theta_start) {
+			if (abs(_theta_goal - _theta_start) < 1e-6) {
+				_theta_anim = false;
+			}
+			else if (_theta_goal > _theta_start) {
 				number factor = pow((_theta_goal - _theta) / (_theta_goal - _theta_start), KEY_THETA_EXP);
 				_theta += factor * KEY_THETA_SPEED;
 				if (_theta > _theta_goal) {
@@ -697,6 +703,9 @@ void ViewSystem::anim(time_point t) {
 		}
 
 		if (_rho_anim) {
+			if (abs(_rho_goal - _rho_start) < 1e-6) {
+				_rho_anim = false;
+			}
 			if (_rho_goal > _rho_start) {
 				number factor = pow((_rho_goal - _rho) / (_rho_goal - _rho_start), KEY_RHO_EXP);
 				_rho += factor * KEY_RHO_SPEED;

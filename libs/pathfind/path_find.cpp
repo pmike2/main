@@ -169,14 +169,11 @@ void PathFinder::compute_clearance() {
 					continue;
 				}
 
-				//std::cout << col << " ; " << lig << "\n";
-
 				if (is_vertex_obstacle(gmo_type, col, lig)) {
 					vertex_data->_clearance[gmo_type->_name] = 0;
 					continue;
 				}
 				
-				//int clearance = vertex_data->_clearance[gmo_type->_name];
 				int clearance = 1;
 				while (true) {
 					bool obstacle = false;
@@ -216,18 +213,6 @@ void PathFinder::compute_clearance() {
 				}
 
 				vertex_data->_clearance[gmo_type->_name] = clearance;
-
-				/*for (int lig_offset=0; lig_offset<clearance; ++lig_offset) {
-					for (int col_offset=0; col_offset<clearance; ++col_offset) {
-						AStarVertexData * vertex_data_offset = get_vertex_data(col + col_offset, lig + lig_offset);
-						if (lig_offset > col_offset) {
-							vertex_data_offset->_clearance[gmo_type->_name] = clearance - lig_offset;
-						}
-						else {
-							vertex_data_offset->_clearance[gmo_type->_name] = clearance - col_offset;
-						}
-					}
-				}*/
 			}
 		}
 	}
@@ -588,6 +573,15 @@ PathFinderSimple::~PathFinderSimple() {
 
 
 bool PathFinderSimple::path_find(PathFinderInput * input) {
-	return a_star(_a_star_mode, this, input->_gmo->_gmo_type, pt2id(input->_gmo->_aabb_gmo->_pos), input->_goal, input->_gmo->_path, input->_gmo->_path_cost);
+	Path * path = new Path(input->_gmo->_gmo_type, pt2id(input->_gmo->_aabb_gmo->_pos), input->_goal);
+	bool path_found = a_star(_a_star_mode, this, path);
+
+	input->_gmo->_path.clear();
+	input->_gmo->_path_cost.clear();
+	if (path_found) {
+		input->_gmo->_path.insert(input->_gmo->_path.end(), path->_path.begin(), path->_path.end());
+		input->_gmo->_path_cost.insert(input->_gmo->_path_cost.end(), path->_cost.begin(), path->_cost.end());
+	}
+	delete path;
 }
 

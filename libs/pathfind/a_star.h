@@ -4,6 +4,7 @@
 #include <string>
 #include <map>
 #include <set>
+#include <numeric>
 
 #include "utility/typedefs.h"
 #include "pathfind/graph.h"
@@ -45,11 +46,27 @@ struct GridMovingObjectType {
 };
 
 
+struct Path {
+	Path();
+	Path(GridMovingObjectType * type, uint start, uint goal);
+	~Path();
+	friend std::ostream & operator << (std::ostream & os, Path & p);
+
+
+	GridMovingObjectType * _type;
+	uint _start;
+	uint _goal;
+	std::vector<uint> _path;
+	std::vector<number> _cost;
+	number _total_cost;
+};
+
+
 number heuristic(Graph * graph, uint i, uint j);
 number a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
 number annoted_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
 number abstract_a_star_cost(Graph * graph, GridMovingObjectType * type, uint from, uint to);
-bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb = NULL);
+bool a_star(A_STAR_MODE mode, Graph * graph, Path * path, AABB_2D * aabb = NULL);
 
 
 #endif

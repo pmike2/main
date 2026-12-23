@@ -1,6 +1,7 @@
 #include "a_star.h"
 
 
+// GridMovingObjectType ------------------------------------------------------------
 GridMovingObjectType::GridMovingObjectType() : _name("") {
 
 }
@@ -18,6 +19,29 @@ GridMovingObjectType::~GridMovingObjectType() {
 }
 
 
+// Path ----------------------------------------------------------------------------
+Path::Path() {
+
+}
+
+
+Path::Path(GridMovingObjectType * type, uint start, uint goal) : _type(type), _start(start), _goal(goal) {
+
+}
+
+
+Path::~Path() {
+
+}
+
+
+std::ostream & operator << (std::ostream & os, Path & p) {
+	os << "start = " << p._start << " ; goal = " << p._goal << " ; path size = " << p._path.size() << " ; total_cost = " << p._total_cost;
+	return os;
+}
+
+
+// fonctions ---------------------------------------------------------------------
 number heuristic(Graph * graph, uint i, uint j) {
 	//return glm::distance(_vertices[i]._pos, _vertices[j]._pos);
 	//return dist(_vertices[i]._pos, _vertices[j]._pos);
@@ -68,7 +92,7 @@ number abstract_a_star_cost(Graph * graph, GridMovingObjectType * type, uint fro
 }
 
 
-bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint start, uint goal, std::vector<uint> & result_path, std::vector<number> & result_cost, AABB_2D * aabb) {
+bool a_star(A_STAR_MODE mode, Graph * graph, Path * path, AABB_2D * aabb) {
 	bool verbose = false;
 	std::chrono::steady_clock::time_point begin, end;
 
@@ -78,9 +102,9 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 	std::unordered_map<uint, number> cost_so_far;
 	std::set<uint> close_list;
 
-	frontier.emplace(start, 0.0);
-	came_from[start] = start;
-	cost_so_far[start] = 0.0;
+	frontier.emplace(path->_start, 0.0);
+	came_from[path->_start] = path->_start;
+	cost_so_far[path->_start] = 0.0;
 	
 	begin = std::chrono::steady_clock::now();
 	uint n_cost_call = 0;
@@ -90,7 +114,7 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 		frontier.pop();
 		close_list.insert(current);
 
-		if (current == goal) {
+		if (current == path->_goal) {
 			break;
 		}
 
@@ -114,13 +138,13 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 			n_cost_call++;
 			number new_cost = cost_so_far[current];
 			if (mode == A_STAR_ANNOTED) {
-				new_cost += annoted_a_star_cost(graph, type, current, next);
+				new_cost += annoted_a_star_cost(graph, path->_type, current, next);
 			}
 			else if (mode == A_STAR_SIMPLE) {
-				new_cost += a_star_cost(graph, type, current, next);
+				new_cost += a_star_cost(graph, path->_type, current, next);
 			}
 			else if (mode == A_STAR_ABSTRACT) {
-				new_cost += abstract_a_star_cost(graph, type, current, next);
+				new_cost += abstract_a_star_cost(graph, path->_type, current, next);
 			}
 			
 			if (!cost_so_far.count(next) || new_cost < cost_so_far[next]) {
@@ -133,7 +157,7 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 
 				// on multiplie par un facteur afin d'être + greedy, ce qui réduit le nombre de vertex visités
 				// avec le risque que parfois on a pas le chemin optimal
-				number priority = new_cost + 1.5 * heuristic(graph, next, goal); // A *
+				number priority = new_cost + 1.5 * heuristic(graph, next, path->_goal); // A *
 				frontier.emplace(next, priority);
 			}
 		}
@@ -145,16 +169,16 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 
 	std::vector<uint> path_tmp;
 
-	uint current = goal;
-	while (current != start) {
+	uint current = path->_goal;
+	while (current != path->_start) {
 		path_tmp.push_back(current);
 		current = came_from[current];
 	}
-	path_tmp.push_back(start);
+	path_tmp.push_back(path->_start);
 	std::reverse(path_tmp.begin(), path_tmp.end());
 
-	result_path.clear();
-	result_cost.clear();
+	path->_path.clear();
+	path->_cost.clear();
 	for (uint i=0; i<path_tmp.size(); ++i) {
 		number step_cost = 0.0;
 		if (i > 0) {
@@ -165,28 +189,30 @@ bool a_star(A_STAR_MODE mode, Graph * graph, GridMovingObjectType * type, uint s
 			break;
 		}
 
-		result_path.push_back(path_tmp[i]);
-		result_cost.push_back(step_cost);
+		path->_path.push_back(path_tmp[i]);
+		path->_cost.push_back(step_cost);
 	}
 
-	if (result_path.size() == 1) {
-		result_path.clear();
+	path->_total_cost = std::reduce(path->_cost.begin(), path->_cost.end());
+
+	if (path->_path.size() == 1) {
+		path->_path.clear();
 	}
 
 	if (verbose) {
 		std::cout << "path_find end : ";
-		for (int i=0; i<result_path.size(); ++i) {
-			std::cout << "(" << result_path[i] << " , " << result_cost[i] << ") ";
+		for (int i=0; i<path->_path.size(); ++i) {
+			std::cout << "(" << path->_path[i] << " , " << path->_cost[i] << ") ";
 		}
 		std::cout << "\n";
 	}
 
-	if (result_path.empty()) {
+	if (path->_path.empty()) {
 		return false;
 	}
 
 	// faut-il toujours faire cela ?
-	if (result_path[result_path.size() - 1] != goal) {
+	if (path->_path[path->_path.size() - 1] != path->_goal) {
 		return false;
 	}
 

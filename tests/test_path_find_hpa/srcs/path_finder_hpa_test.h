@@ -38,7 +38,7 @@ struct PathFinderHPATest {
 	PathFinderHPATest(ScreenGL * screengl, time_point t);
 	~PathFinderHPATest();
 
-	void add_gmo(std::string type_name, pt_2d pos, number speed);
+	GMOTest * add_gmo(std::string type_name, pt_2d pos, number speed);
 	void delete_selected_gmos();
 	void goto_selected_gmos(pt_2d target);
 	void set_current_type(std::string name);

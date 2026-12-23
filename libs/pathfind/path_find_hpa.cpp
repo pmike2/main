@@ -3,9 +3,6 @@
 #include "path_find_hpa.h"
 
 
-std::string ids2str(GridMovingObjectType * type, uint from, uint to) {
-	return type->_name + "_" + std::to_string(from) + "_" + std::to_string(to);
-}
 
 
 // EntranceHPA ----------------------------------------------------------------------------------------------
@@ -32,44 +29,6 @@ std::ostream & operator << (std::ostream & os, EntranceHPA & e) {
 }
 
 
-// PathHPA -----------------------------------------------------------------------------------------
-PathHPA::PathHPA() {
-
-}
-
-
-PathHPA::PathHPA(GridMovingObjectType * type, uint start, uint goal) : _type(type), _start(start), _goal(goal) {
-
-}
-
-
-PathHPA::~PathHPA() {
-
-}
-
-
-std::ostream & operator << (std::ostream & os, PathHPA & p) {
-	os << "start = " << p._start << " ; goal = " << p._goal << " ; path size = " << p._path.size() << " ; total_cost = " << p._total_cost;
-	return os;
-}
-
-
-// AbstractPathHPA -----------------------------------------------------------------------------------------
-AbstractPathHPA::AbstractPathHPA() {
-
-}
-
-
-AbstractPathHPA::AbstractPathHPA(uint start, uint goal) : _start(start), _goal(goal) {
-
-}
-
-
-AbstractPathHPA::~AbstractPathHPA() {
-
-}
-
-
 // ClusterHPA ----------------------------------------------------------------------------------------------
 ClusterHPA::ClusterHPA() {
 
@@ -83,17 +42,40 @@ ClusterHPA::ClusterHPA(int col_min, int col_max, int lig_min, int lig_max, pt_2d
 		_neighbours[i] = NULL;
 	}
 
-	number eps = 0.01; // nécessaire sinon bcle infinie dans a_star !!
-	//number eps = 0.0;
+	pt_2d eps = 0.01 * grid_resolution; // nécessaire pour gérer effets de bord sinon bcle infinie dans a_star !
 	_aabb = new AABB_2D(
-		grid_origin + pt_2d(number(_col_min) * grid_resolution.x, number(_lig_min) * grid_resolution.y) - pt_2d(eps),
-		pt_2d(number(_col_max - _col_min) * grid_resolution.x, number(_lig_max - _lig_min) * grid_resolution.y) + 2.0 * pt_2d(eps)
+		grid_origin + pt_2d(number(_col_min) * grid_resolution.x, number(_lig_min) * grid_resolution.y) - eps,
+		pt_2d(number(_col_max - _col_min) * grid_resolution.x, number(_lig_max - _lig_min) * grid_resolution.y) + 2.0 * eps
 	);
 }
 
 
 ClusterHPA::~ClusterHPA() {
+	for (auto & entrance : _entrances) {
+		delete entrance;
+	}
+	_entrances.clear();
+	for (auto & path : _entrances_paths) {
+		delete path.second;
+	}
+	_entrances_paths.clear();
+	for (auto & path : _extremities_paths) {
+		delete path.second;
+	}
+	_extremities_paths.clear();
+	delete _aabb;
+}
 
+
+void ClusterHPA::set_entrances_path(GridMovingObjectType * type, uint from, uint to, Path * path) {
+	std::string key = type->_name + "_" + std::to_string(from) + "_" + std::to_string(to);
+	_entrances_paths[key] = path;
+}
+
+
+Path * ClusterHPA::get_entrances_path(GridMovingObjectType * type, uint from, uint to) {
+	std::string key = type->_name + "_" + std::to_string(from) + "_" + std::to_string(to);
+	return _entrances_paths[key];
 }
 
 
@@ -160,7 +142,10 @@ PathFinderHPA::PathFinderHPA(A_STAR_MODE a_star_mode, pt_2d origin, pt_2d size, 
 
 
 PathFinderHPA::~PathFinderHPA() {
-
+	for (auto & cluster : _clusters) {
+		delete cluster;
+	}
+	delete _abstract_graph;
 }
 
 
@@ -191,12 +176,6 @@ void PathFinderHPA::detect_changed_clusters() {
 		if (vertex_data->_changed) {
 			ClusterHPA * cluster = get_cluster_containing_vertex(_it_v->first);
 			changed_clusters.insert(cluster);
-			/*if (cluster->_neighbours[0] != NULL) {
-				changed_clusters.insert(cluster->_neighbours[0]);
-			}
-			if (cluster->_neighbours[1] != NULL) {
-				changed_clusters.insert(cluster->_neighbours[1]);
-			}*/
 		}
 		_it_v++;
 	}
@@ -222,6 +201,7 @@ void PathFinderHPA::gen_clusters() {
 		cols.push_back(col);
 		col += _cluster_size;
 	}
+	// possiblement le cluster le + à droite sera un peu plus grand que les autres
 	if (_n_cols - cols[cols.size() - 1] < _cluster_size) {
 		cols.pop_back();
 	}
@@ -232,6 +212,7 @@ void PathFinderHPA::gen_clusters() {
 		ligs.push_back(lig);
 		lig += _cluster_size;
 	}
+	// possiblement le cluster le + en haut sera un peu plus grand que les autres
 	if (_n_ligs - ligs[ligs.size() - 1] < _cluster_size) {
 		ligs.pop_back();
 	}
@@ -262,6 +243,7 @@ void PathFinderHPA::gen_clusters() {
 		}
 	}
 
+	// résolution des voisins
 	for (auto & cluster : _clusters) {
 		if (cluster->_col_max < _n_cols - 1) {
 			cluster->_neighbours[0] = get_cluster_containing_vertex(cluster->_col_max + 1, cluster->_lig_min);
@@ -299,9 +281,11 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 
 		if (cluster->_neighbours[3] != NULL) {
 			ClusterHPA * cluster2 = cluster->_neighbours[3];
+			// on parcourt le bord du bas du cluster et on regarde le sommet du cluster et le sommet en dessous (du cluster voisin au sud)
 			for (int i=0; i<_cluster_size; ++i) {
 				if (is_vertex_obstacle(gmo_type, cluster->_col_min + i, cluster->_lig_min) || 
 					is_vertex_obstacle(gmo_type, cluster->_col_min + i, cluster->_lig_min - 1)) {
+					// si auparavant on était sur du non obstacle alors c'est la fin de l'espace de passage possible
 					if (col_min >= 0) {
 						entrance_end = true;
 					}
@@ -312,14 +296,17 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 				else {
 					AStarVertexData * vertex_data = get_vertex_data(cluster->_col_min + i, cluster->_lig_min);
 					AStarVertexData * vertex_data2 = get_vertex_data(cluster->_col_min + i, cluster->_lig_min - 1);
+					// on prend le clearance le plus petit parmi les 2 sommets voisins
 					uint clearance = std::min(vertex_data->_clearance[gmo_type->_name], vertex_data2->_clearance[gmo_type->_name]);
 					if (col_min < 0) {
+						// si clearance suffisamment grand pour le type, c'est le début d'un passage
 						if (clearance >= gmo_type->_n_grid_size) {
 							col_min = i;
 							col_max = i;
 						}
 					}
 					else {
+						// si clearance est devenu trop petit c'est la fin du passage
 						if (clearance < gmo_type->_n_grid_size) {
 							entrance_end = true;
 						}
@@ -329,20 +316,18 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 					}
 				}
 
+				// on arrive au bout du cluster
 				if (col_min >= 0 && i == _cluster_size - 1 && _cluster_size - col_min >= gmo_type->_n_grid_size) {
 					entrance_end = true;
 				}
 
+				// fin d'un passage
 				if (entrance_end) {
+					// on place l'entrée au milieu du passage
 					int col_middle = (col_min + col_max) / 2;
 					uint id = col_lig2id(cluster->_col_min + col_middle, cluster->_lig_min);
-					//uint id2 = col_lig2id(cluster->_col_min + col_middle, cluster->_lig_min - 1);
 					EntranceHPA * entrance = new EntranceHPA(id, 3, gmo_type);
-					//EntranceHPA * entrance2 = new EntranceHPA(id2, 1, gmo_type);
-					//entrance->_neighbour = entrance2;
-					//entrance2->_neighbour = entrance;
 					cluster->_entrances.push_back(entrance);
-					//cluster2->_entrances.push_back(entrance2);
 
 					col_min = -1;
 					col_max = -1;
@@ -350,7 +335,6 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 
 					if (verbose) {
 						std::cout << cluster->simple_str() << " : ajout entrance " << id << "\n";
-						//std::cout << cluster2->simple_str() << " : ajout entrance " << id2 << "\n";
 					}
 				}
 			}
@@ -406,13 +390,8 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 				if (entrance_end) {
 					int col_middle = (col_min + col_max) / 2;
 					uint id = col_lig2id(cluster->_col_min + col_middle, cluster->_lig_max);
-					//uint id2 = col_lig2id(cluster->_col_min + col_middle, cluster->_lig_max + 1);
 					EntranceHPA * entrance = new EntranceHPA(id, 1, gmo_type);
-					//EntranceHPA * entrance2 = new EntranceHPA(id2, 1, gmo_type);
-					//entrance->_neighbour = entrance2;
-					//entrance2->_neighbour = entrance;
 					cluster->_entrances.push_back(entrance);
-					//cluster2->_entrances.push_back(entrance2);
 
 					col_min = -1;
 					col_max = -1;
@@ -420,7 +399,6 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 
 					if (verbose) {
 						std::cout << cluster->simple_str() << " : ajout entrance " << id << "\n";
-						//std::cout << cluster2->simple_str() << " : ajout entrance " << id2 << "\n";
 					}
 				}
 			}
@@ -476,13 +454,8 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 				if (entrance_end) {
 					int lig_middle = (lig_min + lig_max) / 2;
 					uint id = col_lig2id(cluster->_col_min, cluster->_lig_min + lig_middle);
-					//uint id2 = col_lig2id(cluster->_col_min - 1, cluster->_lig_min + lig_middle);
 					EntranceHPA * entrance = new EntranceHPA(id, 2, gmo_type);
-					//EntranceHPA * entrance2 = new EntranceHPA(id2, 0, gmo_type);
-					//entrance->_neighbour = entrance2;
-					//entrance2->_neighbour = entrance;
 					cluster->_entrances.push_back(entrance);
-					//cluster2->_entrances.push_back(entrance2);
 
 					lig_min = -1;
 					lig_max = -1;
@@ -490,7 +463,6 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 
 					if (verbose) {
 						std::cout << cluster->simple_str() << " : ajout entrance " << id << "\n";
-						//std::cout << cluster2->simple_str() << " : ajout entrance " << id2 << "\n";
 					}
 				}
 			}
@@ -546,13 +518,8 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 				if (entrance_end) {
 					int lig_middle = (lig_min + lig_max) / 2;
 					uint id = col_lig2id(cluster->_col_max, cluster->_lig_min + lig_middle);
-					//uint id2 = col_lig2id(cluster->_col_min - 1, cluster->_lig_min + lig_middle);
 					EntranceHPA * entrance = new EntranceHPA(id, 0, gmo_type);
-					//EntranceHPA * entrance2 = new EntranceHPA(id2, 0, gmo_type);
-					//entrance->_neighbour = entrance2;
-					//entrance2->_neighbour = entrance;
 					cluster->_entrances.push_back(entrance);
-					//cluster2->_entrances.push_back(entrance2);
 
 					lig_min = -1;
 					lig_max = -1;
@@ -560,7 +527,6 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 
 					if (verbose) {
 						std::cout << cluster->simple_str() << " : ajout entrance " << id << "\n";
-						//std::cout << cluster2->simple_str() << " : ajout entrance " << id2 << "\n";
 					}
 				}
 			}
@@ -570,6 +536,7 @@ void PathFinderHPA::find_cluster_entrances(ClusterHPA * cluster) {
 
 
 void PathFinderHPA::find_entrances_neighbours(ClusterHPA * cluster) {
+	// on connecte les entrées voisines entre elles
 	for (auto & entrance : cluster->_entrances) {
 		ClusterHPA * cluster2 = cluster->_neighbours[entrance->_orientation];
 		for (auto & entrance2 : cluster2->_entrances) {
@@ -586,18 +553,19 @@ void PathFinderHPA::find_entrances_neighbours(ClusterHPA * cluster) {
 void PathFinderHPA::find_cluster_paths(ClusterHPA * cluster) {
 	for (auto & entrance1 : cluster->_entrances) {
 		for (auto & entrance2 : cluster->_entrances) {
+			// on ne connecte que les entrées de même type
 			if (entrance1->_type != entrance2->_type) {
 				continue;
 			}
+			// on ne connecte pas 2 entrées se situant sur le même bord
 			if (entrance1->_orientation == entrance2->_orientation) {
 				continue;
 			}
 
-			PathHPA * path = new PathHPA(entrance1->_type, entrance1->_id, entrance2->_id);
-			bool path_found = a_star(_a_star_mode, this, entrance1->_type, entrance1->_id, entrance2->_id, path->_path, path->_path_cost, cluster->_aabb);
+			Path * path = new Path(entrance1->_type, entrance1->_id, entrance2->_id);
+			bool path_found = a_star(_a_star_mode, this, path, cluster->_aabb);
 			if (path_found) {
-				path->_total_cost = std::reduce(path->_path_cost.begin(), path->_path_cost.end());
-				cluster->_entrances_paths[ids2str(entrance1->_type, entrance1->_id, entrance2->_id)] = path;
+				cluster->set_entrances_path(entrance1->_type, entrance1->_id, entrance2->_id, path);
 			}
 			else {
 				delete path;
@@ -613,8 +581,8 @@ void PathFinderHPA::abstract_graph_add_vertices(ClusterHPA * cluster) {
 			GraphVertex & vertex = _abstract_graph->add_vertex(entrance->_id, id2pt_3d(entrance->_id));
 			vertex._data = new AStarVertexData();
 			AStarVertexData * vertex_data = (AStarVertexData *)(vertex._data);
-			vertex_data->_type = ""; // ?
-			vertex_data->_changed = true; // utile ?
+			//vertex_data->_type = "";
+			//vertex_data->_changed = true;
 		}
 	}
 }
@@ -631,6 +599,7 @@ void PathFinderHPA::abstract_graph_add_intra_edges(ClusterHPA * cluster) {
 		else {
 			edge_data = (AStarEdgeData *)(_abstract_graph->get_edge_data(path.second->_start, path.second->_goal));
 		}
+		// le cout de ce edge dans le graphe abstrait est le cout total du path
 		edge_data->_weight[path.second->_type->_name] = path.second->_total_cost;
 	}
 }
@@ -647,7 +616,8 @@ void PathFinderHPA::abstract_graph_add_inter_edges(ClusterHPA * cluster) {
 		else {
 			edge_data = (AStarEdgeData *)(_abstract_graph->get_edge_data(entrance->_id, entrance->_neighbour->_id));
 		}
-		edge_data->_weight[entrance->_type->_name] = 1.0;
+		// dans la doc ils disent de mettre 1.0 ici. pourquoi ? je mets 0.0 pour être sûr que ce chemin est considéré comme optimal
+		edge_data->_weight[entrance->_type->_name] = 0.0;
 	}
 }
 
@@ -746,6 +716,8 @@ void PathFinderHPA::compute_abstract_graph() {
 bool PathFinderHPA::path_find(PathFinderInput * input) {
 	bool verbose = false;
 
+	// TODO : gérer le cas où start et goal sont dans le même cluster
+
 	if (verbose) {
 		std::cout << "Ajout start dans abstract graph\n";
 	}
@@ -754,8 +726,8 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 	GraphVertex & vertex_start = _abstract_graph->add_vertex(id_abstract_start, id2pt_3d(id_vertex));
 	vertex_start._data = new AStarVertexData();
 	AStarVertexData * vertex_start_data = (AStarVertexData *)(vertex_start._data);
-	vertex_start_data->_type = ""; // ?
-	vertex_start_data->_changed = true; // utile ?
+	//vertex_start_data->_type = "";
+	//vertex_start_data->_changed = true;
 
 	if (verbose) {
 		std::cout << "Nettoyage extremities_paths cluster start\n";
@@ -774,10 +746,9 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 			continue;
 		}
 
-		PathHPA * path = new PathHPA(entrance->_type, id_vertex, entrance->_id);
-		bool path_found = a_star(_a_star_mode, this, entrance->_type, id_vertex, entrance->_id, path->_path, path->_path_cost, cluster_start->_aabb);
+		Path * path = new Path(entrance->_type, id_vertex, entrance->_id);
+		bool path_found = a_star(_a_star_mode, this, path, cluster_start->_aabb);
 		if (path_found) {
-			path->_total_cost = std::reduce(path->_path_cost.begin(), path->_path_cost.end());
 			GraphEdge & edge = _abstract_graph->add_edge(id_abstract_start, entrance->_id);
 			edge._data = new AStarEdgeData();
 			AStarEdgeData * edge_data = (AStarEdgeData *)(edge._data);
@@ -796,8 +767,8 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 	GraphVertex & vertex_goal = _abstract_graph->add_vertex(id_abstract_goal, id2pt_3d(input->_goal));
 	vertex_goal._data = new AStarVertexData();
 	AStarVertexData * vertex_goal_data = (AStarVertexData *)(vertex_goal._data);
-	vertex_goal_data->_type = ""; // ?
-	vertex_goal_data->_changed = true; // utile ?
+	//vertex_goal_data->_type = "";
+	//vertex_goal_data->_changed = true;
 
 	if (verbose) {
 		std::cout << "Nettoyage extremities_paths cluster goal\n";
@@ -816,10 +787,9 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 			continue;
 		}
 
-		PathHPA * path = new PathHPA(entrance->_type, entrance->_id, input->_goal);
-		bool path_found = a_star(_a_star_mode, this, entrance->_type, entrance->_id, input->_goal, path->_path, path->_path_cost, cluster_goal->_aabb);
+		Path * path = new Path(entrance->_type, entrance->_id, input->_goal);
+		bool path_found = a_star(_a_star_mode, this, path, cluster_goal->_aabb);
 		if (path_found) {
-			path->_total_cost = std::reduce(path->_path_cost.begin(), path->_path_cost.end());
 			GraphEdge & edge = _abstract_graph->add_edge(entrance->_id, id_abstract_goal);
 			edge._data = new AStarEdgeData();
 			AStarEdgeData * edge_data = (AStarEdgeData *)(edge._data);
@@ -834,8 +804,8 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 	if (verbose) {
 		std::cout << "A* dans abstract graph\n";
 	}
-	AbstractPathHPA * abstract_path = new AbstractPathHPA(id_abstract_start, id_abstract_goal);
-	bool path_found = a_star(A_STAR_ABSTRACT, _abstract_graph, input->_gmo->_gmo_type, id_abstract_start, id_abstract_goal, abstract_path->_path, abstract_path->_path_cost);
+	Path * abstract_path = new Path(input->_gmo->_gmo_type, id_abstract_start, id_abstract_goal);
+	bool path_found = a_star(A_STAR_ABSTRACT, _abstract_graph, abstract_path);
 	if (!path_found) {
 		return false;
 	}
@@ -852,9 +822,7 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 			std::cout << id2col_lig(abstract_path->_path[i]).first << " ; " << id2col_lig(abstract_path->_path[i]).second << "\n";
 		}
 		std::cout << "-----------\n";
-	}
-	return false;*/
-
+	}*/
 
 	if (verbose) {
 		std::cout << "Concaténation des chemins\n";
@@ -872,7 +840,7 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 		}
 
 		ClusterHPA * cluster;
-		PathHPA * path;
+		Path * path;
 		if (i == 0) {
 			cluster = cluster_start;
 			path = cluster->_extremities_paths[abstract_path->_path[1]];
@@ -883,28 +851,11 @@ bool PathFinderHPA::path_find(PathFinderInput * input) {
 		}
 		else {
 			cluster = get_cluster_containing_vertex(abstract_path->_path[i]);
-			/*std::cout << ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1]) << "\n";
-			for (auto & x : cluster->_entrances_paths) {
-				std::cout << x.first << "\n";
-			}*/
-
-			/*std::string s = ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1]);
-			if (!cluster->_entrances_paths.count(s)) {
-				std::cout << s << "\n";
-				for (auto & x : cluster->_entrances_paths) {
-					std::cout << x.first << "\n";
-				}
-				std::cout << "-------------\n";
-			}
-			else {
-				path = cluster->_entrances_paths[ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1])];
-			}*/
-
-			path = cluster->_entrances_paths[ids2str(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1])];
+			path = cluster->get_entrances_path(input->_gmo->_gmo_type, abstract_path->_path[i], abstract_path->_path[i + 1]);
 		}
 
 		input->_gmo->_path.insert(input->_gmo->_path.end(), path->_path.begin(), path->_path.end());
-		input->_gmo->_path_cost.insert(input->_gmo->_path_cost.end(), path->_path_cost.begin(), path->_path_cost.end());
+		input->_gmo->_path_cost.insert(input->_gmo->_path_cost.end(), path->_cost.begin(), path->_cost.end());
 	}
 
 	if (verbose) {

@@ -70,6 +70,10 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 
 	mouse_over_id = 0;
 
+	update();
+
+	// tests ----------------------------------------------------------------------------------------
+	
 	/*pt_2d pt = GRID_ORIGIN + 0.5 * GRID_RESOLUTION;
 	//pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
 	pt_2d dest = GRID_ORIGIN + number(CLUSTER_SIZE) * GRID_RESOLUTION + 0.5 * GRID_RESOLUTION;
@@ -77,9 +81,14 @@ PathFinderHPATest::PathFinderHPATest(ScreenGL * screengl, time_point t) {
 	add_gmo("infantery", pt, speed);
 	_gmos[0]->_selected = true;*/
 
-	update();
-
-	//goto_selected_gmos(dest);
+	for (uint i = 0; i<1000; ++i) {
+		number speed = 0.04;
+		pt_2d pt = rand_pt_2d(pt_2d(GRID_ORIGIN + 0.5 * GRID_RESOLUTION), pt_2d(GRID_ORIGIN + 0.2 * GRID_SIZE));
+		GMOTest * gmo = add_gmo("infantery", pt, speed);
+		gmo->_selected = true;
+	}
+	pt_2d dest = GRID_ORIGIN + GRID_SIZE - pt_2d(5.0);
+	goto_selected_gmos(dest);
 }
 
 
@@ -88,13 +97,14 @@ PathFinderHPATest::~PathFinderHPATest() {
 }
 
 
-void PathFinderHPATest::add_gmo(std::string type_name, pt_2d pos, number speed) {
+GMOTest * PathFinderHPATest::add_gmo(std::string type_name, pt_2d pos, number speed) {
 	GridMovingObjectType * type = _pf->get_gmo_type(type_name);
 	uint id = _pf->pt2closest_id(pos);
 	pt_2d center = _pf->id2pt_2d(id);
 	GMOTest * gmo = new GMOTest(type, center, speed);
 	_pf->init_gmo(gmo);
 	_gmos.push_back(gmo);
+	return gmo;
 }
 
 
@@ -124,6 +134,8 @@ void PathFinderHPATest::set_current_type(std::string name) {
 
 
 void PathFinderHPATest::anim(time_point t) {
+	_view_system->anim(t);
+
 	std::vector<GridMovingObject *> base_gmos;
 	for (auto & gmo : _gmos) {
 		base_gmos.push_back((GridMovingObject *)(gmo));
